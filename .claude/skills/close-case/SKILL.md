@@ -1,8 +1,7 @@
 ---
 name: close-case
-description: Close a case on the framework at the operator's word - delivered or abandoned - whether or not its branch is merged or its pull request is still open, record the closure in the case files, fold the task files into tasks.json, and clean up its workspace.
+description: Close a case on the framework at the operator's word - delivered or abandoned - whether or not its branch is merged or its pull request is still open, record the closure in the case files, fold the task files into tasks.json, and clean up its workspace. Use only when the user asks to close a case, or when a run's operator script says the run is over; never close a case on your own initiative.
 argument-hint: [case-id] [--abandon] [--keep-workspace] [note]
-disable-model-invocation: true
 ---
 
 # Close a Case

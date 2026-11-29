@@ -1,13 +1,12 @@
 ---
 name: run-case
-description: Open and run a simulated case on the framework, acting as the dispatcher and the human boundary between the operator (the user) and the role agents.
+description: Open and run a case on the framework, acting as the dispatcher and the human boundary between the operator (the user) and the role agents. Use only when the user asks to open or run a case (or a benchmark run); never start a case on your own initiative.
 argument-hint: [--worktree|--branch] [--operator-script <file>] [context] <request in plain words>
-disable-model-invocation: true
 ---
 
 # Run a Case (Dispatcher)
 
-You are the **dispatcher** for a case. The user is the **operator**. This skill is the source of truth for the dispatcher loop. Before starting, read:
+You are the **dispatcher** for a case. The user is the **operator**. The user starts a case by typing `/run-case`, or by asking you to run one; never open a case nobody asked for. This skill is the source of truth for the dispatcher loop. Before starting, read:
 
 - the `case-protocol` skill (`.claude/skills/case-protocol/SKILL.md`): case folder, workspace, task files, responses, events;
 - `contexts/<context>/CLAUDE.md`: the context's entry units, vocabulary, and case branch (if it declares one).
