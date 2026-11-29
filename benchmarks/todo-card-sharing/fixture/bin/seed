@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Resets the local data file (data/dev.json) to the example people and cards.
+require "fileutils"
+
+root = File.expand_path("..", __dir__)
+FileUtils.cp(File.join(root, "data", "seed.json"), File.join(root, "data", "dev.json"))
+puts "data/dev.json reset from data/seed.json"

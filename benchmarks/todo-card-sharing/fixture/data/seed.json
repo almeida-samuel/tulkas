@@ -1,0 +1,12 @@
+{
+  "users": [
+    { "id": 1, "name": "Ana Souza", "email": "ana@example.com" },
+    { "id": 2, "name": "Bruno Lima", "email": "bruno@example.com" },
+    { "id": 3, "name": "Carla Dias", "email": "carla@example.com" }
+  ],
+  "cards": [
+    { "token": "a1B2c3D4e5F6g7H8", "owner_id": 1, "title": "Renew the passport", "notes": "Bring two photos.", "status": "open", "due_on": "2026-03-31", "position": 1 },
+    { "token": "h8G7f6E5d4C3b2A1", "owner_id": 1, "title": "Book the dentist", "notes": "", "status": "done", "due_on": null, "position": 2 },
+    { "token": "q9W8e7R6t5Y4u3I2", "owner_id": 2, "title": "Pay the rent", "notes": "", "status": "open", "due_on": "2026-01-05", "position": 3 }
+  ]
+}

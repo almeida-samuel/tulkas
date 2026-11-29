@@ -1,0 +1,24 @@
+<%- unless @errors.empty? -%>
+    <ul class="errors" role="alert">
+<%- @errors.each do |error| -%>
+      <li><%= h(t(error)) %></li>
+<%- end -%>
+    </ul>
+<%- end -%>
+    <form method="post" action="<%= h(@action) %>">
+      <p>
+        <label for="title"><%= h(t(:field_title)) %></label>
+        <input id="title" name="title" value="<%= h(@card.title) %>" maxlength="120" required>
+      </p>
+      <p>
+        <label for="notes"><%= h(t(:field_notes)) %></label>
+        <textarea id="notes" name="notes" maxlength="2000"><%= h(@card.notes) %></textarea>
+      </p>
+      <p>
+        <label for="due_on"><%= h(t(:field_due_on)) %></label>
+        <input id="due_on" name="due_on" value="<%= h(@card.due_on_input) %>" aria-describedby="due_on_hint">
+        <small id="due_on_hint"><%= h(t(:due_on_hint)) %></small>
+      </p>
+      <button><%= h(t(:save)) %></button>
+      <a href="/cards"><%= h(t(:cancel)) %></a>
+    </form>

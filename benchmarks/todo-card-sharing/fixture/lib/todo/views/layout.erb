@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= h(@title) %> · <%= h(t(:product_name)) %></title>
+</head>
+<body>
+  <header>
+    <a href="/cards"><%= h(t(:product_name)) %></a>
+<%- if @user -%>
+    <span class="account"><%= h(t(:signed_in_as, name: @user.name)) %></span>
+<%- end -%>
+  </header>
+  <main>
+    <h1><%= h(@title) %></h1>
+<%= @content -%>
+  </main>
+</body>
+</html>

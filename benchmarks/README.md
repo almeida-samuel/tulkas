@@ -1,0 +1,64 @@
+# Benchmarks
+
+A benchmark is a case that can be run again and again from the same starting point, to measure what a change to the framework or to a context costs or saves. It is made of:
+
+```text
+benchmarks/<benchmark>/
+  request.md            # the case request, never changed between runs
+  operator-script.md    # the fixed answers of the mocked operator
+  expected.md           # what a valid run must end with (the roles never see it)
+  baseline.md           # the numbers of every run
+  fixture/              # the repository the case runs in, copied fresh for each run
+```
+
+The fixture is the only place in this repository that holds application code. It is benchmark data: the framework never runs it or depends on it.
+
+| Benchmark | Context | Fixture | Request |
+|---|---|---|---|
+| [todo-card-sharing](todo-card-sharing/) | software-dev | Cardlist, a to-do application in plain Ruby (54 tests, well under a second) | Let a person share a card with other people |
+
+## Running One
+
+A run needs Ruby 4 on the host and the framework deployed (`scripts/deploy.sh software-dev`), so the run uses the version being measured.
+
+1. **Copy the fixture** to a new directory outside this repository and make it a repository. A copy inside this repository would load this repository's guidance into every agent.
+
+   ```bash
+   run=~/tulkas-benchmarks/todo-card-sharing-$(date -u +%Y%m%d%H%M%S)
+   mkdir -p "$run" && cp -R benchmarks/todo-card-sharing/fixture/. "$run"
+   cd "$run" && git init -b main && git add -A && git commit -m "Start from the benchmark fixture"
+   ```
+
+2. **Run the case** in a Claude Code session opened in that directory, with the request file's text as the request:
+
+   ```text
+   /run-case --operator-script <this repository>/benchmarks/todo-card-sharing/operator-script.md <text of request.md>
+   ```
+
+   The dispatcher answers every human request and case response from the script (see the `run-case` skill) and closes the case when the script says the run is over. If it has to ask you something, the run is **assisted**.
+
+3. **Check the result** against `expected.md`, point by point, in the run's repository.
+
+4. **Record the run** as a new row in `baseline.md`, from the case's `events.jsonl` and `tasks.json`.
+
+Leave the run's directory in place until its row is written; after that it can be deleted.
+
+## What Is Measured
+
+| Column | Meaning | Where it comes from |
+|---|---|---|
+| Valid | Every point of `expected.md` holds | Step 3 |
+| Assisted | The real operator answered at least once | A `human/` file with `"scripted": false` |
+| Invocations | Agent invocations, split into orchestrator turns and specialist turns | `task-started` events, by the task's role |
+| Active time | From `case-opened` to the last event. The scripted operator answers at once, so nothing is subtracted | `events.jsonl` |
+| Tokens | Sum of the `usage` each `task-completed` event carries. It leaves out the dispatcher's own tokens | `events.jsonl` |
+| Suite runs | How many times `bin/test` ran with no file argument, over all tasks | The run lists in the developer, QA, and security outputs |
+| Operator answers | How many times the operator was asked | `human-response` events |
+
+Counting is arithmetic over a few hundred lines: do it with `grep -c` and a sum, not by reading the log.
+
+## Reading the Numbers
+
+- Two runs of the same framework version differ. Run each version **twice** and treat a difference under about 15% as noise.
+- Compare only valid, unassisted runs. A cheaper run that missed the seeded defect is not an improvement.
+- The fixture's suite takes milliseconds on purpose: the benchmark measures the framework's own overhead. Suite runs are counted, not timed.

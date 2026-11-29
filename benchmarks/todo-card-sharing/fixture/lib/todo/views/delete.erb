@@ -1,0 +1,3 @@
+    <p class="warning"><%= h(t(:delete_warning, title: @card.title)) %></p>
+    <form method="post" action="/cards/<%= h(@card.token) %>/delete"><button><%= h(t(:delete_confirm)) %></button></form>
+    <p><a href="/cards/<%= h(@card.token) %>"><%= h(t(:cancel)) %></a></p>

@@ -28,11 +28,12 @@ This file covers the **framework**. The case protocol (how agents read and write
 - [Development Workflow](#development-workflow)
   - [The Pipeline](#the-pipeline)
   - [The Technical Boundary](#the-technical-boundary)
+  - [Benchmarks](#benchmarks)
 - [Roadmap and Future](#roadmap-and-future)
 
 ## Current State
 
-**Version 1.0.0-beta.6** (see `VERSION`). The framework concepts, the case protocol, and the Claude Code runtime adapter are stable enough to run cases; they may still change based on feedback. There is no code, build, lint, or test tooling, only Markdown. **No programming language will be used**: the framework is executed by agents and skills following Markdown instructions and reading/writing case files. The only exception is the deploy script (`scripts/deploy.sh`), which copies files and never takes part in running a case. Keep framework knowledge in this file. Each context keeps a short guidance file (`contexts/<context>/CLAUDE.md`) plus its definition files (units, roles, contracts, and so on) next to it.
+**Version 1.0.0-beta.7** (see `VERSION`). The framework concepts, the case protocol, and the Claude Code runtime adapter are stable enough to run cases; they may still change based on feedback. There is no code, build, lint, or test tooling, only Markdown. **No programming language will be used**: the framework is executed by agents and skills following Markdown instructions and reading/writing case files. There are two exceptions, and neither takes part in the framework: the deploy script (`scripts/deploy.sh`), which copies files, and the benchmark fixtures (`benchmarks/<benchmark>/fixture/`), small applications that benchmark cases run on (see [Benchmarks](#benchmarks)). Keep framework knowledge in this file. Each context keeps a short guidance file (`contexts/<context>/CLAUDE.md`) plus its definition files (units, roles, contracts, and so on) next to it.
 
 Context organizational maps are still drafts, and fixed workflow templates and dynamic extensions are not started (see [The Pipeline](#the-pipeline)).
 
@@ -177,6 +178,9 @@ The local filesystem is the database, kept as inspectable folders. Layout (`docs
 CLAUDE.md                   # framework guidance (this file)
 VERSION                     # framework version
 scripts/deploy.sh           # deploys the framework and contexts to ~/.claude
+benchmarks/
+  README.md                 # how to run a benchmark and what is measured
+  <benchmark>/              # request, operator script, expected result, baseline, and fixture
 contexts/
   <context>/
     CLAUDE.md               # context guidance
@@ -245,6 +249,12 @@ Do not move to a later stage without the user's direction.
 ### The Technical Boundary
 
 Concepts, shared context definitions, state, and artifacts are platform-neutral. Role, guide, rule, and protocol definitions are Claude Code files (a deliberate POC trade-off for a single source of truth).
+
+### Benchmarks
+
+A **benchmark** is a case that can be run again from the same starting point, to measure what a change to the framework or to a context costs or saves (`benchmarks/README.md`). Each one holds a fixed case request, an **operator script** (the mocked operator's fixed answers, used with `/run-case --operator-script <file>`), the expected result that makes a run valid, the numbers of every run, and a **fixture**: the repository the case runs in, copied fresh outside this repository for each run. Run the benchmark before and after a change that claims to save tokens or time, and record both runs.
+
+A fixture is benchmark data for one context. The framework never reads it, and nothing in `.claude/` or `contexts/` may refer to a fixture's content.
 
 ## Roadmap and Future
 

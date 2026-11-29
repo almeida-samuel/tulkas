@@ -1,0 +1,37 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Sends one request to the application and prints the response, using the local
+# data file (data/dev.json, created from data/seed.json when missing).
+#
+#   bin/request GET /cards --as ana@example.com status=open
+#   bin/request POST /cards --as ana@example.com title="Buy milk" due_on=2026-03-31
+#
+# Leave --as out to make the request as nobody (not signed in).
+require "fileutils"
+
+root = File.expand_path("..", __dir__)
+require File.join(root, "lib", "todo")
+
+arguments = ARGV.dup
+email = nil
+if (index = arguments.index("--as"))
+  email = arguments[index + 1]
+  arguments.slice!(index, 2)
+end
+method, path, *pairs = arguments
+abort "usage: bin/request METHOD PATH [--as EMAIL] [name=value ...]" unless method && path
+
+data = File.join(root, "data", "dev.json")
+FileUtils.cp(File.join(root, "data", "seed.json"), data) unless File.exist?(data)
+store = Todo::Store.load(data)
+
+user = email && store.find_user_by_email(email)
+abort "no person with the email #{email}" if email && !user
+
+params = pairs.to_h { |pair| pair.split("=", 2) }
+response = Todo::App.new(store).call(Todo::Request.new(method: method, path: path, params: params, user: user))
+store.save(data)
+
+puts "#{response.status}#{" -> #{response.location}" if response.location}"
+puts response.body unless response.body.empty?
