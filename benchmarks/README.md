@@ -29,13 +29,23 @@ A run needs Ruby 4 on the host and the framework deployed (`scripts/deploy.sh so
    cd "$run" && git init -b main && git add -A && git commit -m "Start from the benchmark fixture"
    ```
 
-2. **Run the case** in a Claude Code session opened in that directory, with the request file's text as the request:
+2. **Run the case** in a separate Claude Code process started in that directory, with the request file's text as the request. It runs unattended; the log goes beside the run's directory, not inside it, so the repository stays clean:
 
-   ```text
-   /run-case --operator-script <this repository>/benchmarks/todo-card-sharing/operator-script.md <text of request.md>
+   ```bash
+   bench=<this repository>/benchmarks/todo-card-sharing
+   claude -p "/run-case --operator-script $bench/operator-script.md $(cat $bench/request.md)" \
+     --model claude-sonnet-5-5 --permission-mode acceptEdits \
+     --settings '{"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true}}' \
+     --allowedTools "Read(/$bench/operator-script.md)" "Read(//$HOME/.claude/tulkas/**)" \
+       "Read(//$HOME/.claude/skills/**)" "Read(//$HOME/.claude/agents/**)" \
+       "Write(//tmp/**)" "Write(//private/tmp/**)" "Bash(bin/request:*)" \
+     --output-format stream-json --verbose > "$run.log" 2>&1
    ```
 
-   The dispatcher answers every human request and case response from the script (see the `run-case` skill) and closes the case when the script says the run is over. If it has to ask you something, the run is **assisted**.
+   - The dispatcher answers every human request and case response from the script (see the `run-case` skill) and closes the case when the script says the run is over. A question no rule covers cannot be asked in an unattended run: the run stops there and is recorded as invalid, with the missing rule.
+   - The sandbox lets the agents run commands but write only inside the run's directory and the temporary folder. They can read the operator script and the deployed framework (`~/.claude/tulkas`, `skills`, `agents`), and nothing else of this repository, so `expected.md` stays out of their reach. Claude Code still refuses shell commands it cannot check (variables, quotes inside braces); the agents work around them, and they count in the run's denials.
+   - Always pass `--model`, and record it with the run: the dispatcher otherwise runs on whatever the default is that day. The dispatcher only does bookkeeping, so the baseline uses Sonnet.
+   - Never run a benchmark from a session opened in this repository: its agents would load this repository's guidance, not the fixture's.
 
 3. **Check the result** against `expected.md`, point by point, in the run's repository.
 

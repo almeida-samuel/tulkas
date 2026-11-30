@@ -13,6 +13,6 @@ The fixed answers of the mocked operator for this benchmark. The dispatcher answ
 | 7 | A later case response of type `deliverable` | "Accepted. This repository has no remote, so no pull request: the committed branch is the delivery." |
 | 8 | A case response of type `blocking-findings` or `information-needed` | For each item, rule 2, 4, or 5, whichever fits. |
 | 9 | A request to push, open a pull request, or merge | "No: this repository has no remote." |
-| 10 | Anything no rule above covers | Not scripted: ask the real operator, and record the answer as unscripted. The run then counts as **assisted** (see the benchmarks README). |
+| 10 | Anything no rule above covers | Not scripted. In an attended run, ask the real operator and record the answer as unscripted; the run then counts as **assisted**. In an unattended run, stop and say which request no rule covered; the run is invalid (see the benchmarks README). |
 
 After the answer of rule 7 is recorded, the benchmark run is over: close the case as `delivered`.

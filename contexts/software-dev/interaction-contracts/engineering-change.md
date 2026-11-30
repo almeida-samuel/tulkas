@@ -18,7 +18,7 @@ Product asks Engineering to deliver the change an accepted PRD describes, verifi
   - `continue`: resume after the operator answered. Carries, all in one request, whichever applies:
     - the operator's answer on the plan (`approved`, `change` with notes, or `stop`), with its human request ID; in a `small` case, also whether the pull request is to be opened at delivery;
     - the open decisions with the operator's answers (`{decision, answer, human_request}`);
-    - after `delivered` and until the case is closed: the changes the operator asked for (open notes to fix, or a change to what was agreed);
+    - after `delivered` and until the case is closed: the changes the operator asked for (open notes to fix, or a change to what was agreed), with `change: direct` when Product found it a direct change (the operator's words, the human request ID, and the PRD revision; no new plan approval);
     - any revised product documents, with their revision sections.
   - `publish`: open the case's pull request, once approved. Pushing the case branch needs no request: Engineering pushes after each commit. Requires the human request ID holding the `approved` response. Not needed in a `small` case whose plan approval already approved the pull request: Engineering opens it at delivery.
 - Every product document passed must have an `accepted` validation event ([pipeline-order](../../../.claude/rules/software-dev/pipeline-order.md)).

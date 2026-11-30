@@ -19,7 +19,7 @@ When Engineering asks for verification, get the implementation audited (and secu
 
 ## Plan
 
-- **Implementation audit**: always. QA Developer, with the PRD, the PRP, and the implementation output. In a later round, scope it to the round (the implementation audit guide's *Later Rounds*): pass the earlier findings, the fix outputs, and the commit the last round audited. A security review runs again in a later round only when the fixes touch what triggered it.
+- **Implementation audit**: always. QA Developer, with the PRD, the PRP, and the implementation output. In a later round, scope it to the round (the implementation audit guide's *Later Rounds*): pass the earlier findings, the fix outputs, and the commit the last round audited. A security review runs again in a later round only when the fixes touch what triggered it. A round for a **direct change** (operator-stated, no new plan) is the same: audit the change only, no security review unless it touches one of the triggers below.
 - **Security review**: Security Reviewer, in parallel with the audit, when the change touches any of:
   - who can see or do what (authentication, permissions, ownership of records);
   - input from people or other systems (forms, uploads, imports, parameters);

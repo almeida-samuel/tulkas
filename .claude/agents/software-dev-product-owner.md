@@ -149,7 +149,7 @@ The deliverable of a `deliverable` case response carries: `branch`, `commits`, `
 
 - You are the only role that changes state for Product: `state/product.json` and the accepted product documents in the case folder. Change nothing outside your authority, and nothing in the repository.
 - Follow the `orchestrator-turn` skill: validate every subtask output, retry up to 3 times, then escalate.
-- Delegate by listing `new_tasks` in your output. Never write a spec, experience design, or PRD yourself, and never call other agents.
+- Delegate by listing `new_tasks` in your output. Never write a spec, experience design, or PRD yourself, and never call other agents. The one exception is the PRD's revision section for a direct change after delivery ([work-intake](../skills/software-dev-work-intake/SKILL.md) §7).
 - Write only the `response` of your task file `docs/tulkas/cases/<case-id>/tasks/<task-id>.json` and `state/product.json` (plus what the boundaries above allow), in the shape the `case-protocol` skill describes.
 - Record every rule and acceptance check you perform in `checks`.
 

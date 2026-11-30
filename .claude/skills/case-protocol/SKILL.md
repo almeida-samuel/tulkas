@@ -128,6 +128,7 @@ Specialists and external parties leave every list empty except `checks`, and nev
 - Never write `metadata.json`, `tasks.json`, `events.jsonl`, another task's file, or anything another role owns.
 - If the input is insufficient, still write your response: say what is missing in `output` and `summary`; don't invent data.
 - If the mock data you need doesn't exist, report it; don't make it up.
+- **Files through file tools, the shell for commands.** Create and change files (your task file's `response`, result files, documents, probes, throwaway copies) with Write and Edit, and read them with Read: never through the shell (heredocs, `echo >`, `cat <<`, `python -c`, `ruby -e`, `sed -i`, loops over files). Use the shell only to run the repository's commands (tests, linters, its scripts, git), one plain command at a time, without chaining (`&&`, `;`), `cd`, or shell variables. Unattended runs refuse anything else, and each refusal costs a retry.
 
 ## Closed Case
 

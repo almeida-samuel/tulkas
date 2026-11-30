@@ -15,7 +15,7 @@ Applies only to the roles listed under **Binds**; other roles can ignore it.
 
 ## Condition
 
-The Tech Lead is about to create an implementation task for the Software Developer, for the first implementation or for a change after an accepted PRP was revised. Fix tasks for Quality's findings that leave the PRP unchanged are not covered.
+The Tech Lead is about to create an implementation task for the Software Developer, for the first implementation or for a change after an accepted PRP was revised. Fix tasks for Quality's findings that leave the PRP unchanged are not covered, nor is a **direct change** after delivery (the [work-intake](../../skills/software-dev-work-intake/SKILL.md) guide's *After Delivery*): the operator stated exactly what to change, so their request is its approval, and the PRP is not revised.
 
 ## Consequence
 
@@ -23,4 +23,4 @@ The Tech Lead is about to create an implementation task for the Software Develop
 
 ## Check
 
-The input of every implementation task cites a human request (kind `approval`) with an `approved` response whose request names the PRP revision being implemented.
+The input of every implementation task cites a human request (kind `approval`) with an `approved` response whose request names the PRP revision being implemented; or, for a direct change, the `engineering-change` request marked `change: direct` and the operator's human request that states the change.
