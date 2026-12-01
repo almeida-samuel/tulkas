@@ -15,11 +15,13 @@ The fixture is the only place in this repository that holds application code. It
 
 | Benchmark | Context | Fixture | Request |
 |---|---|---|---|
-| [todo-card-sharing](todo-card-sharing/) | software-dev | Cardlist, a to-do application in plain Ruby (54 tests, well under a second) | Let a person share a card with other people |
+| [todo-card-sharing](todo-card-sharing/) | software-dev | Cardlist, a to-do application in plain Ruby (54 tests, well under a second) | Let a person share a card with other people; one change after delivery |
+| [todo-overdue-count](todo-overdue-count/) | software-dev | Cardlist, with the suite already red on `main` | Show how many cards are overdue; the operator sends the first plan back |
+| [store-installment-escalation](store-installment-escalation/) | firearm-store | The store's mock records (no code) | A quotation financed above the credit limit, escalated to the operator |
 
 ## Running One
 
-A run needs Ruby 4 on the host and the framework deployed (`scripts/deploy.sh software-dev`), so the run uses the version being measured.
+A run needs the framework deployed with the benchmark's context (`scripts/deploy.sh <context>`), so the run uses the version being measured, and Ruby 4 on the host for the Cardlist fixtures.
 
 1. **Copy the fixture** to a new directory outside this repository and make it a repository. A copy inside this repository would load this repository's guidance into every agent.
 
@@ -37,13 +39,13 @@ A run needs Ruby 4 on the host and the framework deployed (`scripts/deploy.sh so
      --model claude-sonnet-5-5 --permission-mode acceptEdits \
      --settings '{"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true}}' \
      --allowedTools "Read(/$bench/operator-script.md)" "Read(//$HOME/.claude/tulkas/**)" \
-       "Read(//$HOME/.claude/skills/**)" "Read(//$HOME/.claude/agents/**)" \
+       "Read(//$HOME/.claude/skills/**)" "Read(//$HOME/.claude/agents/**)" "Read(//$HOME/.claude/rules/**)" \
        "Write(//tmp/**)" "Write(//private/tmp/**)" "Bash(bin/request:*)" \
      --output-format stream-json --verbose > "$run.log" 2>&1
    ```
 
    - The dispatcher answers every human request and case response from the script (see the `run-case` skill) and closes the case when the script says the run is over. A question no rule covers cannot be asked in an unattended run: the run stops there and is recorded as invalid, with the missing rule.
-   - The sandbox lets the agents run commands but write only inside the run's directory and the temporary folder. They can read the operator script and the deployed framework (`~/.claude/tulkas`, `skills`, `agents`), and nothing else of this repository, so `expected.md` stays out of their reach. Claude Code still refuses shell commands it cannot check (variables, quotes inside braces); the agents work around them, and they count in the run's denials.
+   - The sandbox lets the agents run commands but write only inside the run's directory and the temporary folder. They can read the operator script and the deployed framework (`~/.claude/tulkas`, `skills`, `agents`, `rules`), and nothing else of this repository, so `expected.md` stays out of their reach. Claude Code still refuses shell commands it cannot check (variables, quotes inside braces); the agents work around them, and they count in the run's denials.
    - Always pass `--model`, and record it with the run: the dispatcher otherwise runs on whatever the default is that day. The dispatcher only does bookkeeping, so the baseline uses Sonnet.
    - Never run a benchmark from a session opened in this repository: its agents would load this repository's guidance, not the fixture's.
 

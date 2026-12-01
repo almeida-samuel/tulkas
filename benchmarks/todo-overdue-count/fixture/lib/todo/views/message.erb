@@ -1,0 +1,4 @@
+    <p class="message"><%= h(@message) %></p>
+<%- if @user -%>
+    <p><a href="/cards"><%= h(t(:back_to_cards)) %></a></p>
+<%- end -%>

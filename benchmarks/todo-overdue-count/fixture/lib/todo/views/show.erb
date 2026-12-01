@@ -1,0 +1,18 @@
+    <p class="status"><%= h(t(:"status_#{@card.status}")) %></p>
+    <p class="due"><%= h(@card.due_on ? t(:due_on, date: @card.due_on.iso8601) : t(:no_due_date)) %></p>
+<%- if @card.overdue?(@today) -%>
+    <p><strong class="overdue"><%= h(t(:overdue)) %></strong></p>
+<%- end -%>
+<%- unless @card.notes.empty? -%>
+    <p class="notes"><%= h(@card.notes) %></p>
+<%- end -%>
+<%- if @card.open? -%>
+    <form method="post" action="/cards/<%= h(@card.token) %>/complete"><button><%= h(t(:complete)) %></button></form>
+<%- else -%>
+    <form method="post" action="/cards/<%= h(@card.token) %>/reopen"><button><%= h(t(:reopen)) %></button></form>
+<%- end -%>
+    <p>
+      <a href="/cards/<%= h(@card.token) %>/edit"><%= h(t(:edit)) %></a>
+      <a href="/cards/<%= h(@card.token) %>/delete"><%= h(t(:delete)) %></a>
+    </p>
+    <p><a href="/cards"><%= h(t(:back_to_cards)) %></a></p>

@@ -124,4 +124,4 @@ runtimes/
 
 ## Status
 
-Version `1.0.0-beta.11`, design and early testing. The software-dev organizational map, guides, and rules are drafted and have run real cases: a multi-screen refactor in a Rails repository and a small bugfix, whose lessons shaped the cost controls and the `small` size class. Not built yet: workflow templates, a task budget per case, resuming an open case after `/clear`, the Release/Ops team, and adapters for other runtimes.
+Version `1.0.0`: the framework concepts, the case protocol, and the Claude Code runtime adapter, proven by three unattended benchmarks over two contexts (`benchmarks/`). The software-dev and firearm-store organizational maps are still drafts; software-dev has also run real cases, a multi-screen refactor in a Rails repository and a small bugfix, whose lessons shaped the cost controls and the `small` size class. Not built yet: workflow templates, a task budget per case, resuming an open case after `/clear`, the Release/Ops team, and adapters for other runtimes.

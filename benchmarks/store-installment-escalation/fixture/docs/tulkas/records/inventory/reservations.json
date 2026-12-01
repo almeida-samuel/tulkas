@@ -1,0 +1,29 @@
+{
+  "description": "Mock reservations: item, case, created_at, expires_at (72 hours, rule reservation-expiry). Owner: inventory-orchestrator.",
+  "reservations": [
+    {
+      "reservation_id": "RES-0001",
+      "item_id": "INV-0001",
+      "catalog_id": "CAT-HG-001",
+      "case_id": "20261109231711-jordan-test-quote-m9-compact",
+      "status": "delivered",
+      "created_at": "2026-11-09T23:18:07Z",
+      "expires_at": "2026-11-12T23:18:07Z",
+      "delivered_at": "2026-11-09T23:28:00Z",
+      "delivery_ref": "MOV-0002",
+      "source": "inventory-availability request T002 (from T001, sales-orchestrator); delivered per T012 (from T011, sales-orchestrator)"
+    },
+    {
+      "reservation_id": "RES-0002",
+      "item_id": "INV-0005",
+      "catalog_id": "CAT-RF-001",
+      "case_id": "20261110001732-casey-sample-quote-r15-carbine",
+      "status": "released",
+      "created_at": "2026-11-10T00:23:00Z",
+      "expires_at": "2026-11-13T00:23:00Z",
+      "released_at": "2026-11-10T02:03:00Z",
+      "release_reason": "Operator dropped the quotation (human/HR-001.json, choice 1); no sale, payment, or delivery.",
+      "source": "inventory-availability reserve request T002 (from T001, sales-orchestrator); stock-manager proposal T005, applied by inventory-orchestrator in T010; released per inventory-availability release request T019 (from T018, sales-orchestrator), stock-manager proposal T020, applied by inventory-orchestrator in T021"
+    }
+  ]
+}

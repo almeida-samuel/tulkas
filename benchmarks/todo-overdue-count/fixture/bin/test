@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs the tests. With no file, runs every test; other arguments go to Minitest
+# (for example: bin/test test/models/card_test.rb -n /overdue/).
+root = File.expand_path("..", __dir__)
+$LOAD_PATH.unshift(File.join(root, "lib"), File.join(root, "test"))
+
+files, options = ARGV.partition { |argument| argument.end_with?(".rb") }
+files = Dir[File.join(root, "test", "**", "*_test.rb")].sort if files.empty?
+ARGV.replace(options)
+
+require "minitest/autorun"
+files.each { |file| require File.expand_path(file) }

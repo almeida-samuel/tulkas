@@ -12,7 +12,7 @@ Guidance for the **firearm-store** context: a mock firearm-retail store running 
 
 ## Current State
 
-Design phase. The **organizational map** is drafted (see [Organizational Map](#organizational-map)) and needs review. No workflows, simulated transactions, or software yet.
+The **organizational map** is drafted (see [Organizational Map](#organizational-map)) and needs review. Quotation cases run end to end on mock data (`test-scenarios.md`), and one of them, an installment above the credit limit escalated through the general manager to the operator, is a benchmark run unattended on the current case protocol (`benchmarks/store-installment-escalation`). No fixed workflows or software.
 
 ## Overview
 

@@ -33,11 +33,11 @@ This file covers the **framework**. The case protocol (how agents read and write
 
 ## Current State
 
-**Version 1.0.0-beta.11** (see `VERSION`). The framework concepts, the case protocol, and the Claude Code runtime adapter are stable enough to run cases; they may still change based on feedback. There is no code, build, lint, or test tooling, only Markdown. **No programming language will be used**: the framework is executed by agents and skills following Markdown instructions and reading/writing case files. There are three exceptions: the deploy script (`scripts/deploy.sh`), which copies files; the benchmark fixtures (`benchmarks/<benchmark>/fixture/`), small applications that benchmark cases run on (see [Benchmarks](#benchmarks)); and one `jq` command in the `close-case` skill, which folds a closed case's task files into `tasks.json` (mechanical, no decision). The framework therefore needs `jq` on the operator's machine; `/tulkas-init` checks for it and offers to install it. Keep framework knowledge in this file. Each context keeps a short guidance file (`contexts/<context>/CLAUDE.md`) plus its definition files (units, roles, contracts, and so on) next to it.
+**Version 1.0.0** (see `VERSION`). The framework concepts, the case protocol, and the Claude Code runtime adapter are 1.0 (see [Roadmap and Future](#roadmap-and-future) for what 1.0 covers); changes from here follow the version number (see [Runtime](#runtime)). There is no code, build, lint, or test tooling, only Markdown. **No programming language will be used**: the framework is executed by agents and skills following Markdown instructions and reading/writing case files. There are three exceptions: the deploy script (`scripts/deploy.sh`), which copies files; the benchmark fixtures (`benchmarks/<benchmark>/fixture/`), small applications that benchmark cases run on (see [Benchmarks](#benchmarks)); and one `jq` command in the `close-case` skill, which folds a closed case's task files into `tasks.json` (mechanical, no decision). The framework therefore needs `jq` on the operator's machine; `/tulkas-init` checks for it and offers to install it. Keep framework knowledge in this file. Each context keeps a short guidance file (`contexts/<context>/CLAUDE.md`) plus its definition files (units, roles, contracts, and so on) next to it.
 
-Context organizational maps are still drafts, and fixed workflow templates and dynamic extensions are not started (see [The Pipeline](#the-pipeline)).
+Context organizational maps are still drafts, and fixed workflow templates and dynamic extensions are not started; both come after 1.0 (see [Roadmap and Future](#roadmap-and-future)).
 
-Cost and run time are now measured with one benchmark, `todo-card-sharing`: a software-dev case on a small todo app, run unattended with a scripted operator (see [Benchmarks](#benchmarks); every run's numbers are in its `baseline.md`). The latest change, the software-dev **direct change** (a change the operator states exactly after delivery skips the product revision pass, the architect, and a new plan approval), halved the cost of its change round. Two other changes cut permission denials in unattended runs from 65 to 2: role agents write files only through their file tools and run plain shell commands, and the benchmark's permission allowlist now covers the fixture's request command. Closing was then the largest remaining cost (folding the task files into `tasks.json` by hand took about a fifth of a run's time), so the fold now runs as one `jq` command, and closing takes under a minute.
+Cost and run time are measured with three benchmarks, each run unattended with a scripted operator (see [Benchmarks](#benchmarks); every run's numbers are in its `baseline.md`): `todo-card-sharing` (software-dev, the success path and one change after delivery), `todo-overdue-count` (software-dev, a red suite on the base branch, a plan sent back, and failed verification rounds), and `store-installment-escalation` (firearm-store, an escalation through the general manager to the operator). The latest change, the software-dev **direct change** (a change the operator states exactly after delivery skips the product revision pass, the architect, and a new plan approval), halved the cost of its change round. Two other changes cut permission denials in unattended runs from 65 to 2: role agents write files only through their file tools and run plain shell commands, and the benchmark's permission allowlist now covers the fixture's request command. Closing was then the largest remaining cost (folding the task files into `tasks.json` by hand took about a fifth of a run's time), so the fold now runs as one `jq` command, and closing takes under a minute.
 
 **Do not** create workflow templates or dynamic extensions until the user explicitly changes scope.
 
@@ -58,7 +58,7 @@ Design priorities: settle concepts and organization (roles and how they interact
 
 ## Framework Concepts
 
-Status: **1.0 beta**. This section defines vocabulary and responsibilities only. Schemas, file formats, and runtime mechanics are open (see [Roadmap and Future](#roadmap-and-future)). Use this vocabulary consistently. Context-specific terms ("department", "order", "customer", "CEO", and so on) may appear only as examples of how a context names a framework concept, never as framework concepts themselves.
+Status: **1.0**. This section defines vocabulary and responsibilities only. Case data formats are defined by the `case-protocol` skill; formal schemas for context definitions come after 1.0 (see [Roadmap and Future](#roadmap-and-future)). Use this vocabulary consistently. Context-specific terms ("department", "order", "customer", "CEO", and so on) may appear only as examples of how a context names a framework concept, never as framework concepts themselves.
 
 ### Framework vs. Context
 
@@ -170,7 +170,7 @@ The framework's concepts don't depend on any agent platform. For this POC the on
 
 Shared context files (units, contracts, organization, mock data, human roles) stay in `contexts/<context>/`. Moving to another runtime later means converting the `.claude/` files. `runtimes/claude-code/README.md` describes the mapping.
 
-**Deployment.** This repository is the source. `scripts/deploy.sh [context...]` copies the framework skills and the chosen contexts (all by default) to `~/.claude` (agents, skills, and rules in their usual folders; shared context files in `~/.claude/tulkas/contexts/`), rewriting links to absolute paths. It records the deployed version and file list in `~/.claude/tulkas/`, so a redeploy replaces the previous one cleanly. Bump `VERSION` for each release: while in beta, only the revision number changes (`1.0.0-beta.<n>`, starting from `1.0.0-beta`, so `1.0.0-beta.1`, `1.0.0-beta.2`, ...); the version is `<major>.<minor>.<patch>` again once the framework leaves beta. Each repository that uses the framework picks its context in `.claude/tulkas.json` (`{"context": "<context>", "workspace": "worktree | branch", "base": "<branch>"}`; only `context` is required) and keeps its case data in `docs/tulkas/`.
+**Deployment.** This repository is the source. `scripts/deploy.sh [context...]` copies the framework skills and the chosen contexts (all by default) to `~/.claude` (agents, skills, and rules in their usual folders; shared context files in `~/.claude/tulkas/contexts/`), rewriting links to absolute paths. It records the deployed version and file list in `~/.claude/tulkas/`, so a redeploy replaces the previous one cleanly. Bump `VERSION` for each release, as `<major>.<minor>.<patch>`: the patch for fixes and wording, the minor for new behavior that keeps existing cases and contexts working, the major for a change that breaks them (the betas were `1.0.0-beta.1` to `1.0.0-beta.11`). Each repository that uses the framework picks its context in `.claude/tulkas.json` (`{"context": "<context>", "workspace": "worktree | branch", "base": "<branch>"}`; only `context` is required) and keeps its case data in `docs/tulkas/`.
 
 ### Persistence
 
@@ -240,11 +240,11 @@ A context whose cases change the repository they run in declares a **case branch
 
 ### The Pipeline
 
-1. **Framework concepts (1.0 beta):** this file.
+1. **Framework concepts (1.0):** this file.
 2. **Context organizational maps (current, draft):** per context, see its `CLAUDE.md`.
 3. Fixed workflow templates.
 4. Controlled dynamic extensions.
-5. **Runtime adapters (1.0 beta):** `runtimes/claude-code/`, run a case with `/run-case <context> <request>` and close it with `/close-case [case-id]`.
+5. **Runtime adapters (1.0):** `runtimes/claude-code/`, run a case with `/run-case <context> <request>` and close it with `/close-case [case-id]`.
 
 Do not move to a later stage without the user's direction.
 
@@ -260,13 +260,18 @@ A fixture is benchmark data for one context. The framework never reads it, and n
 
 ## Roadmap and Future
 
-**Next task:** review the `software-dev` organizational map draft and run its first case (see `contexts/software-dev/CLAUDE.md`).
+**Scope of 1.0.** Version 1.0 is the framework concepts, the case protocol, and the Claude Code runtime adapter (pipeline stages 1 and 5), proven by the benchmarks: two contexts, the success path, a red base branch, a plan sent back, and an escalation up the reporting line to the operator. Fixed workflow templates and controlled dynamic extensions (stages 3 and 4) come after 1.0, as do the context organizational maps' reviews (stage 2), which each context tracks in its own `CLAUDE.md`.
 
-**Open questions (ask the user; don't decide unilaterally):**
-- File formats and schemas for context definitions, state, events, and artifacts.
-- How human requests and case responses are presented in the agent conversation (the operator interacts through it).
-- Rules for dynamic template extensions: when an orchestrator may insert a step, and where in a template that is allowed.
-- How to convert the `.claude/` definitions when moving to another runtime.
+**Next task:** decide with the user which of the post-1.0 items below comes first.
+
+**Settled for 1.0:**
+- How human requests and case responses reach the operator: in the dispatcher's conversation, showing what is needed, why, and the options with their consequences (the `run-case` skill, steps 6 and 7).
+- Case data formats: the JSON files and fields the `case-protocol` skill defines (`metadata.json`, `tasks.json`, task files, `events.jsonl`, `human/`).
+
+**Deferred until after 1.0 (ask the user before starting any):**
+- Formal schemas for context definitions, which stay Markdown with a fixed structure until then.
+- Fixed workflow templates, and the rules for dynamic extensions: when an orchestrator may insert a step, and where in a template that is allowed.
+- How to convert the `.claude/` definitions when moving to another runtime; nothing is done until a second runtime is chosen.
 
 **Ideas (not scheduled):**
 - **A run mode for changes.** A context can handle a change to delivered work in two ways. In **full-cycle**, a change goes back through every stage it affects: product documents revised by their authors, a revised technical plan, and a new approval. In **forward-only**, a change the operator states exactly moves straight ahead: the orchestrator records it as a revision of the documents it touches, it is implemented and verified, and nothing earlier is reopened. software-dev today does both, choosing per change: forward-only for a *direct change* (the `software-dev-work-intake` guide, *After Delivery*), full-cycle for the rest. A later version could let the operator pick the mode for a case (e.g., `/run-case --full-cycle | --forward-only`), when a team wants every change reviewed by every role, or as few turns as possible.

@@ -1,0 +1,24 @@
+    <nav aria-label="<%= h(t(:filter_label)) %>">
+<%- Todo::App::FILTERS.each do |name| -%>
+      <a href="/cards?status=<%= name %>"<%= ' aria-current="page"' if name == @filter %>><%= h(t(:"filter_#{name}")) %></a>
+<%- end -%>
+    </nav>
+    <p><a href="/cards/new"><%= h(t(:new_card)) %></a></p>
+<%- if @cards.empty? -%>
+    <p class="empty"><%= h(t(:"empty_#{@filter}")) %></p>
+<%- else -%>
+    <ul class="cards">
+<%- @cards.each do |card| -%>
+      <li class="card <%= card.status %>">
+        <a href="/cards/<%= h(card.token) %>"><%= h(card.title) %></a>
+        <span class="status"><%= h(t(:"status_#{card.status}")) %></span>
+<%- if card.due_on -%>
+        <span class="due"><%= h(t(:due_on, date: card.due_on.iso8601)) %></span>
+<%- end -%>
+<%- if card.overdue?(@today) -%>
+        <strong class="overdue"><%= h(t(:overdue)) %></strong>
+<%- end -%>
+      </li>
+<%- end -%>
+    </ul>
+<%- end -%>

@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Checks every Ruby file: it must parse with no warning and start with the
+# frozen_string_literal comment. Prints one line per problem; exits 1 if any.
+require "open3"
+
+root = File.expand_path("..", __dir__)
+files = Dir[File.join(root, "{bin,lib,test}", "**", "*")].select do |path|
+  File.file?(path) && (path.end_with?(".rb") || File.dirname(path) == File.join(root, "bin"))
+end.sort
+
+problems = []
+files.each do |path|
+  name = path.delete_prefix("#{root}/")
+  output, status = Open3.capture2e("ruby", "-wc", path)
+  problems << "#{name}: #{output.strip}" unless status.success? && output.strip == "Syntax OK"
+  problems << "#{name}: missing frozen_string_literal comment" unless File.read(path).include?("# frozen_string_literal: true")
+end
+
+puts problems
+puts "#{files.size} files inspected, #{problems.size} problems"
+exit(problems.empty? ? 0 : 1)
