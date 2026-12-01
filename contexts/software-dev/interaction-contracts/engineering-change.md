@@ -32,6 +32,7 @@ Product asks Engineering to deliver the change an accepted PRD describes, verifi
 - `pull_request`: the case's pull request URL, once opened.
 - `verdict`: Quality's latest verdict (`pass`, `pass-with-notes`, or `fail`), its round, and the audit path. Required for `delivered`.
 - `notes`: severity 3 and 4 findings left open, for `pass-with-notes`.
+- `preexisting_fixed`: each defect that existed on the base before the case and that the case fixed (found by the PRP, the tech lead, or Quality), in one line with its source. Required for `delivered` (empty list if none).
 - `outside_case`: Quality's one-line observations outside the case, passed on unchanged.
 - `open_decisions`: `{decision, prd_requirement, options: [{option, consequence}], source}` for each open decision the audit listed. Required for `decision-needed`.
 - `operator_steps`: steps the operator must run outside the agents (migrations, installs, production secrets), with exact commands.

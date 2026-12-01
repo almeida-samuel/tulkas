@@ -16,6 +16,10 @@ The context is `$ARGUMENTS` if given; otherwise the `context` in the repository'
 - `contexts/<context>/CLAUDE.md`: what the context is;
 - `contexts/<context>/repository-requirements.md`: what the repository's guidance must provide, the conflicts to resolve, and the Tulkas section to add. If the context has no such file, it needs nothing from the repository: only create `.claude/tulkas.json` (step 6) and stop.
 
+## 1a. Check the Framework's Tools
+
+The framework needs `jq` on the machine (closing a case folds its task files with it). Run `jq --version`. If it is missing, propose the install command for the operator's platform (e.g., `brew install jq` on macOS, `sudo apt-get install jq` on Debian or Ubuntu, or the line for the package manager the repository's environment uses) and run it **only after the operator approves**. If the cases run inside a container, `jq` is needed where the dispatcher runs, not in the container.
+
 ## 2. Read the Repository
 
 - `CLAUDE.md` at the repository root, **in full**, plus every file it imports or links as guidance. List its sections with their anchors. If there is none, you will propose one from scratch.
@@ -74,5 +78,5 @@ Show what changed (files and sections), the requirements still missing and what 
 ## Boundaries
 
 - Never commit, push, or create branches.
-- Never change code, tests, or configuration other than `CLAUDE.md`, `.claude/tulkas.json`, and `.gitignore`, and approved removals of competing skills.
+- Never change code, tests, or configuration other than `CLAUDE.md`, `.claude/tulkas.json`, and `.gitignore`, and approved removals of competing skills. The only thing installed is `jq` (step 1a), and only with the operator's approval.
 - Earlier pipeline documents (old specs, PRDs, PRPs, audits) are an archive: never move or rewrite them.

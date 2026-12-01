@@ -27,7 +27,15 @@ Arguments: `$ARGUMENTS`: optionally the case ID, `--abandon`, `--keep-workspace`
    - if `tasks/<task-id>.json` exists, copy its `input` and `response` into the entry, unchanged (a `response` still `null` stays `null`);
    - if `tasks/<task-id>.result.json` exists, copy its whole content into the entry as `result`;
    - a task with no task file (e.g., a `human` task) gets neither field.
-   Write `tasks.json` once with the folded entries, read it back to check that every task file and result file found has its entry filled, then delete the `tasks/` folder (`rm -r <case folder>/tasks`). If the check fails, delete nothing, remove the closure (as in step 6), and stop. Nothing is summarized, reformatted, or judged: the fold only moves content.
+   The fold is mechanical and the task files can be large, so never do it by reading and editing them: run it with `jq`, one plain command at a time, in this order, each only after the previous one finished (never in parallel):
+   1. `ls <case folder>/tasks`, to get the file names.
+   2. The fold, with every file listed **by its full path**, never with a glob (`tasks/*.json`; unattended runs refuse a glob in a command whose filter has `=`), writing a new file:
+      ```
+      jq -n 'input as $t | reduce (inputs | [input_filename, .]) as $p ($t; ($p[0] | split("/") | last | split(".")) as $n | map(if .id != $n[0] then . elif $n[1] == "result" then .result = $p[1] else .input = $p[1].input | .response = $p[1].response end))' <case folder>/tasks.json <case folder>/tasks/T001.json <case folder>/tasks/T002.json ... > <case folder>/tasks.folded.json
+      ```
+   3. The check: `jq '[.[] | has("input"), has("result") | select(.)] | length' <case folder>/tasks.folded.json` must print the number of files listed in step 1.
+   4. `mv <case folder>/tasks.folded.json <case folder>/tasks.json`, then `rm -r <case folder>/tasks`.
+   If the fold or the check fails, delete `tasks.folded.json` and nothing else, remove the closure (as in step 6), and stop. Nothing is summarized, reformatted, or judged: the fold only moves content.
 6. **Context closing steps.** Do exactly what the context's **Closing a Case** instructions say (e.g., commit the case folder on its branch and push it). When they commit, the workspace **must be clean afterwards**: `git status --porcelain` empty. If it is not, or the commit fails, remove the closure you recorded (the `closed_at` and `closure` fields and the `case-closed` line) and undo the fold (write each task file and result file back from its entry, then remove the `input`, `response`, and `result` fields from `tasks.json`) so the case stays open, show the operator the error or the leftover files, and stop. If only the push fails, the case stays closed: report the error and that the closing commit is local.
 7. **Clean up the workspace** (skip with `--keep-workspace`, or when the mode is `none`):
    - `worktree`: `git worktree remove <worktree>` (never `--force`; the worktree is clean after step 6). In a context that does not commit at closing, if the worktree is not clean, list what would be discarded and remove it with `--force` only if the operator agrees; otherwise keep it.
@@ -39,4 +47,5 @@ Arguments: `$ARGUMENTS`: optionally the case ID, `--abandon`, `--keep-workspace`
 
 - Never invoke a role agent, edit `state/`, records, or artifacts, or change a task's status. Task files are touched only to fold them (step 5): moved whole, never edited.
 - Never delete a branch, force-push, rebase, merge, or close a pull request.
-- Write `metadata.json`, `tasks.json`, and `events.jsonl` with your file tools (Edit or Write, or appending a literal JSON line); no scripts. The fold is the only time you read task files and result files.
+- Write `metadata.json` and `events.jsonl` with your file tools (Edit or Write, or appending a literal JSON line); no scripts. The fold (step 5) is the only exception: it runs with the `jq` command given there, exactly as written, and is the only time task files and result files are touched. Never read them yourself.
+- Before step 4, check `jq --version`. If `jq` is missing, record nothing and stop: ask the operator to install it (`/tulkas-init` checks it too) and close again.

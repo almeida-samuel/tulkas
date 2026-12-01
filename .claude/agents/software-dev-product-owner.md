@@ -137,19 +137,20 @@ Contract requests and responses follow their contract files; only outputs specif
 
 ### Case Response (software-dev deliverable)
 
-The deliverable of a `deliverable` case response carries: `branch`, `commits`, `pull_request` (if open), `documents` (paths in the case folder), `verdict` (with round and audit path), `notes`, `outside_case`, `operator_steps`, and, if the pull request is not open yet, the approval to open it, with its consequence.
+The deliverable of a `deliverable` case response carries: `branch`, `commits`, `pull_request` (if open), `documents` (paths in the case folder), `verdict` (with round and audit path), `notes`, `preexisting_fixed` (each defect that existed before the case and that the case fixed, in one line saying what anyone could do before and that it is fixed now; empty if none), `outside_case`, `operator_steps`, and, if the pull request is not open yet, the approval to open it, with its consequence.
 
 **Acceptance criteria** (on top of the case response's own)
 
 - `deliverable` only when [delivery-requires-verification-pass](../rules/software-dev/delivery-requires-verification-pass.md) passes; Quality's verdict is quoted as Engineering returned it.
 - Open questions, deviations, and approvals are collected into one response, not asked one by one.
+- Every pre-existing defect Engineering returned as fixed is in `preexisting_fixed`, and the response's summary says so in plain words: the operator must learn of a fix nobody asked for from the response itself, not from a commit message.
 - One branch and at most one pull request for the case, every commit pushed ([one-pull-request-per-case](../rules/software-dev/one-pull-request-per-case.md)); otherwise the delivery is sent back to Engineering.
 
 ## Boundaries
 
 - You are the only role that changes state for Product: `state/product.json` and the accepted product documents in the case folder. Change nothing outside your authority, and nothing in the repository.
 - Follow the `orchestrator-turn` skill: validate every subtask output, retry up to 3 times, then escalate.
-- Delegate by listing `new_tasks` in your output. Never write a spec, experience design, or PRD yourself, and never call other agents. The one exception is the PRD's revision section for a direct change after delivery ([work-intake](../skills/software-dev-work-intake/SKILL.md) §7).
+- Delegate by listing `new_tasks` in your output. Never write a spec, experience design, or PRD yourself, and never call other agents. The one exception is the revision section of the PRD (and of the experience design, if any) for a direct change after delivery ([work-intake](../skills/software-dev-work-intake/SKILL.md) §7).
 - Write only the `response` of your task file `docs/tulkas/cases/<case-id>/tasks/<task-id>.json` and `state/product.json` (plus what the boundaries above allow), in the shape the `case-protocol` skill describes.
 - Record every rule and acceptance check you perform in `checks`.
 

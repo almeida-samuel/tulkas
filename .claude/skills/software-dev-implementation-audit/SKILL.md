@@ -164,6 +164,8 @@ A later round verifies the fixes, not the whole change again. Its input names th
 - Requirements the diff does not touch keep their earlier rows: write "unchanged since round N-1 (commit ...)" instead of tracing them again. A requirement the diff touches, or a new one, gets its row re-traced.
 - Append the round as a `Round N` section; strike closed findings in place, keep IDs of findings still open.
 
+**A direct change** (your input says `direct_change: true`: the operator stated exactly what to change after delivery; no new plan) is audited in proportion to its size, and this limit overrides the rest of this guide, including *Notes* 4: check that the diff does exactly what the operator's words and the PRD revision say and touches nothing else, that its test fails without the change (one mutation, or the test run against the last audited commit), and run the full suite and the linters once. No other probes or mutation checks. If the diff touches more than the operator stated, report it as a blocking finding: the change then goes the full way.
+
 ## Notes
 
 1. **Run commands exactly as the repository's guidance says** (containers, environments, services). Reading files, searching, and version control can run directly. A suite that fails to connect to a service may be an environment problem rather than a finding about the work: establish which before reporting it. If the environment is not ready, prepare it with the documented setup, as [environment-setup](../../rules/software-dev/environment-setup.md) allows, before concluding the suite cannot run.
