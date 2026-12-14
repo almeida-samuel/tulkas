@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tulkas cases</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+body{margin:0}
+a{color:#1F4FD1}a:hover{color:#163A9C}
+button,input,textarea,select{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #5B8CFF;outline-offset:2px}
+</style>
+</helmet>
+<div ref="{{rootRef}}" style="min-height: 100vh; display: flex; flex-direction: {{shellDirection}}; background: #EFF2F6; color: #0F1A2E; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 1.5">
+
+<sc-if value="{{showSide}}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Cases" style="box-sizing: border-box; width: {{sideWidth}}; flex: {{sideFlex}}; display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; background: #0F1A2E; color: #FFFFFF">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px">
+<span style="font-size: 26px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1">Tulkas</span>
+<span style="font-size: 14px; color: #B4C0D6">{{waitingLabel}}</span>
+</div>
+<button onClick="{{goNew}}" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #55658A; border-radius: 8px; background: transparent; color: #FFFFFF; font-weight: 600; cursor: pointer">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3v12M3 9h12"></path></svg>
+New case</button>
+
+<div style="display: flex; flex-direction: column; gap: 24px; flex-grow: 1">
+<sc-for list="{{groups}}" as="group" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; padding: 0 8px 4px; display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; color: {{group.color}}"><span>{{group.name}}</span><span>{{group.count}}</span></h2>
+<sc-for list="{{group.items}}" as="item" hint-placeholder-count="2">
+<button onClick="{{item.open}}" aria-current="{{item.current}}" style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 8px; background: {{item.background}}; color: #FFFFFF; text-align: left; cursor: pointer">
+<span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column">
+<span style="font-weight: 600; line-height: 1.3">{{item.title}}</span>
+<span style="font-size: 14px; color: #B4C0D6">{{item.repository}} · {{item.activity}}</span>
+</span>
+<sc-if value="{{item.waiting}}" hint-placeholder-val="{{ false }}">
+<span aria-label="{{item.questionLabel}}" style="flex: none; min-width: 26px; height: 26px; box-sizing: border-box; padding: 0 8px; display: flex; align-items: center; justify-content: center; border-radius: 13px; background: #FFC42E; color: #0F1A2E; font-size: 14px; font-weight: 700">{{item.questionCount}}</span>
+</sc-if>
+</button>
+</sc-for>
+</section>
+</sc-for>
+</div>
+
+<sc-if value="{{wide}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{goHow}}" aria-current="{{howCurrent}}" style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 0; border-radius: 8px; background: {{howBackground}}; color: #FFFFFF; text-align: left; cursor: pointer">
+<span style="font-weight: 700">How Tulkas works</span>
+<span style="font-size: 14px; line-height: 1.45; color: #C9D3E5">Agents do the work and check each other. You decide what only you can decide.</span>
+</button>
+</sc-if>
+</nav>
+</sc-if>
+
+<sc-if value="{{showMain}}" hint-placeholder-val="{{ true }}">
+<main style="box-sizing: border-box; flex: 1 1 0; min-width: 0; padding: {{mainPadding}}">
+
+<sc-if value="{{isCase}}" hint-placeholder-val="{{ true }}">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: {{caseGap}}">
+<header style="display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{narrow}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{goList}}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: #1F4FD1; font-weight: 600; cursor: pointer">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 5 9l6 6"></path></svg>
+All cases</button>
+</sc-if>
+<h1 style="margin: 0; font-size: {{titleSize}}; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance">{{case.title}}</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 20px; color: #51607A">
+<span>{{case.repository}}</span><span>{{case.context}}</span><span>Opened {{case.opened}}</span>
+</div>
+</header>
+
+<sc-if value="{{narrow}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Case view" style="display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #D5DCE6">
+<sc-for list="{{views}}" as="choice" hint-placeholder-count="3">
+<button onClick="{{choice.pick}}" aria-pressed="{{choice.pressed}}" style="flex: 1 1 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 7px; background: {{choice.background}}; color: {{choice.color}}; font-weight: 600; cursor: pointer">{{choice.name}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{case.notWaiting}}" hint-placeholder-val="{{ false }}">
+<section role="status" style="padding: {{panelPadding}}; border-radius: 12px; background: #FFFFFF; border: 1px solid #D5DCE6; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 800; font-stretch: 112%; line-height: 1.2">{{case.headline}}</h2>
+<sc-if value="{{showSummary}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; max-width: 62ch">{{case.summary}}</p></sc-if>
+<sc-if value="{{case.sentText}}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; padding: 12px 16px; border-radius: 8px; background: #EFF2F6; white-space: pre-line">{{case.sentText}}</p></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{agentsFull}}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{wide}}" hint-placeholder-val="{{ true }}"><h2 style="margin: 0; font-size: 22px; font-weight: 800; font-stretch: 112%; line-height: 1.2">Agents on this case</h2></sc-if>
+<dc-import name="AgentTree" org="{{case.org}}" agents="{{case.agents}}" case-key="{{case.id}}" focus="{{case.focus}}" phone="{{narrow}}" hint-size="100%,420px"></dc-import>
+</section>
+</sc-if>
+
+<sc-if value="{{showBody}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px">
+<div style="flex: 999 1 560px; min-width: min(100%, 300px); display: flex; flex-direction: column; gap: 28px">
+
+<sc-if value="{{showQuestions}}" hint-placeholder-val="{{ true }}">
+<section aria-label="Your turn" style="border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1px solid #D5DCE6">
+<div style="padding: {{panelPadding}}; background: #FFC42E; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 800; font-stretch: 112%; line-height: 1.2">{{case.ask}}</h2>
+<p style="margin: 0; max-width: 62ch">{{case.why}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px"><span>Asked by {{case.askedBy}}</span><sc-for list="{{case.reading}}" as="doc" hint-placeholder-count="2"><a href="#documents" onClick="{{doc.open}}" style="color: #0F1A2E; font-weight: 600">{{doc.name}}</a></sc-for></div>
+</div>
+<div style="padding: {{panelPadding}}; display: flex; flex-direction: column; gap: 32px">
+<sc-for list="{{case.questions}}" as="question" hint-placeholder-count="3">
+<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0 0 10px; font-size: 18px; font-weight: 700; line-height: 1.35">{{question.text}} <span style="font-size: 15px; font-weight: 400; color: #51607A">{{question.hint}}</span></legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 8px">
+<sc-for list="{{question.options}}" as="option" hint-placeholder-count="3">
+<label style="display: flex; align-items: flex-start; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 12px 16px; border-radius: 8px; border: 1px solid {{option.border}}; box-shadow: {{option.ring}}; background: {{option.background}}; cursor: pointer">
+<input type="{{question.type}}" name="{{question.id}}" checked="{{option.picked}}" onChange="{{option.toggle}}" style="flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: #0F1A2E">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 600">{{option.label}}</span><span style="font-size: 15px; color: #51607A">{{option.consequence}}</span></span>
+</label>
+</sc-for>
+</div>
+</fieldset>
+</sc-for>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 18px; font-weight: 700; line-height: 1.35">Or answer in your own words
+<span style="font-size: 15px; font-weight: 400; color: #51607A">Add details to your choices, or skip them and write what you want.</span>
+<textarea rows="4" value="{{message}}" onInput="{{writeMessage}}" onChange="{{writeMessage}}" placeholder="{{case.placeholder}}" style="box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid #76849C; border-radius: 8px; background: #FFFFFF; color: #0F1A2E; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical"></textarea>
+</label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button onClick="{{send}}" disabled="{{cannotSend}}" style="min-height: 48px; padding: 0 28px; border: 0; border-radius: 8px; background: {{sendBackground}}; color: {{sendColor}}; font-weight: 700; cursor: pointer">Send answer</button>
+<span role="status" style="color: #51607A">{{progress}}</span>
+</div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showDetails}}" hint-placeholder-val="{{ true }}">
+<section id="documents" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 24px; border-bottom: 1px solid #C3CCDA">
+<sc-for list="{{tabs}}" as="tab" hint-placeholder-count="3">
+<button onClick="{{tab.open}}" aria-pressed="{{tab.pressed}}" style="min-height: 44px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 3px solid {{tab.line}}; background: transparent; color: {{tab.color}}; font-weight: 600; cursor: pointer">{{tab.name}}</button>
+</sc-for>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+<li style="display: flex; align-items: baseline; gap: 14px; padding: 12px 0; border-bottom: 1px solid #D5DCE6">
+<span style="flex: none; width: 48px; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 14px; color: #51607A">{{row.mark}}</span>
+<span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">{{row.title}}</span><span style="font-size: 15px; color: #51607A">{{row.detail}}</span></span>
+<span style="flex: none; font-size: 15px; color: {{row.color}}; font-weight: 600">{{row.state}}</span>
+</li>
+</sc-for>
+</ul>
+</section>
+</sc-if>
+</div>
+
+<sc-if value="{{showDetails}}" hint-placeholder-val="{{ true }}">
+<aside style="flex: 1 1 290px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{agentsSide}}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Agents on this case</h2>
+<dc-import name="AgentTree" org="{{case.org}}" agents="{{case.agents}}" case-key="{{case.id}}" focus="{{case.focus}}" hint-size="100%,760px"></dc-import>
+</section>
+</sc-if>
+<section style="display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">You asked for</h2>
+<p style="margin: 0; color: #35435C">{{case.request}}</p>
+</section>
+<sc-if value="{{case.branch}}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Branch</h2>
+<p style="margin: 0; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 14px; overflow-wrap: anywhere; color: #35435C">{{case.branch}}</p>
+</section>
+</sc-if>
+</aside>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isNew}}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<h1 style="margin: 0; font-size: {{titleSize}}; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.12">New case</h1>
+<label style="display: flex; flex-direction: column; gap: 8px; font-weight: 700">Repository
+<select value="{{newRepository}}" onChange="{{pickRepository}}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #76849C; border-radius: 8px; background: #FFFFFF; color: #0F1A2E; font-size: 16px"><option value="cardlist">cardlist (software-dev)</option><option value="mock-store">mock-store (firearm-store)</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-weight: 700">What do you need?
+<textarea rows="7" value="{{request}}" onInput="{{writeRequest}}" onChange="{{writeRequest}}" placeholder="Let people attach a photo to a card" style="box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid #76849C; border-radius: 8px; background: #FFFFFF; color: #0F1A2E; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical"></textarea></label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button onClick="{{start}}" disabled="{{cannotStart}}" style="min-height: 48px; padding: 0 28px; border: 0; border-radius: 8px; background: {{startBackground}}; color: {{startColor}}; font-weight: 700; cursor: pointer">Start case</button>
+<span style="color: #51607A">Claude Code runs it in the background on this computer.</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isHow}}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
+<header style="display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; max-width: 18ch; font-size: {{heroSize}}; font-weight: 800; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1.04; text-wrap: balance">Agents run the operation. You hold the decisions.</h1>
+<p style="margin: 0; max-width: 62ch; font-size: 18px">You open a case by saying what you need. Agents with clear roles plan it, do it, and check it. They stop and ask when the answer has to come from a person. The steps in gold are yours.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; font-weight: 800; font-stretch: 112%; line-height: 1.2">From request to delivery</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px">
+<li style="padding: 20px; border-radius: 12px; background: #FFC42E; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 32px; font-weight: 800; line-height: 1">1</span><b style="font-size: 18px">You open a case</b><span>Describe what you need in plain words.</span></li>
+<li style="padding: 20px; border-radius: 12px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 32px; font-weight: 800; line-height: 1">2</span><b style="font-size: 18px">An orchestrator plans it</b><span>The unit that receives the case splits it into tasks and gives each one to a role.</span></li>
+<li style="padding: 20px; border-radius: 12px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 32px; font-weight: 800; line-height: 1">3</span><b style="font-size: 18px">Specialists do the work</b><span>Independent tasks run at the same time. The others wait for what they need.</span></li>
+<li style="padding: 20px; border-radius: 12px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 32px; font-weight: 800; line-height: 1">4</span><b style="font-size: 18px">Every result is checked</b><span>The orchestrator compares it with what was expected. If it falls short, it goes back, up to three times.</span></li>
+<li style="padding: 20px; border-radius: 12px; background: #FFC42E; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 32px; font-weight: 800; line-height: 1">5</span><b style="font-size: 18px">You answer when asked</b><span>The case waits for you. Pick an answer or write your own, and it continues.</span></li>
+<li style="padding: 20px; border-radius: 12px; background: #FFC42E; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 32px; font-weight: 800; line-height: 1">6</span><b style="font-size: 18px">You close the case</b><span>Accept the result, ask for a change, or drop it. Only you can close a case.</span></li>
+</ol>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; font-weight: 800; font-stretch: 112%; line-height: 1.2">Who works for you</h2>
+<p style="margin: 0; max-width: 62ch">Each unit has one orchestrator that leads its specialists. Units ask each other for work only through their orchestrators. Select an agent to see what it does.</p>
+<div role="group" aria-label="Example" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{orgs}}" as="choice" hint-placeholder-count="2">
+<button onClick="{{choice.pick}}" aria-pressed="{{choice.pressed}}" style="min-height: 44px; padding: 0 18px; border: 1px solid #0F1A2E; border-radius: 8px; background: {{choice.background}}; color: {{choice.color}}; font-weight: 600; cursor: pointer">{{choice.name}}</button>
+</sc-for>
+</div>
+<dc-import name="AgentTree" org="{{howOrg}}" phone="{{narrow}}" hint-size="100%,420px"></dc-import>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 56px 48px">
+<section style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; font-weight: 800; font-stretch: 112%; line-height: 1.2">When agents can't decide</h2>
+<p style="margin: 0">A problem moves up one step at a time and stops at the first role with the authority to settle it.</p>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<li style="padding: 14px 18px; border-radius: 8px; background: #FFC42E"><b>You</b>, the final decision</li>
+<li style="margin-right: 8%; padding: 14px 18px; border-radius: 8px; background: #0F1A2E; color: #FFFFFF"><b>Cross-unit orchestrator</b>, between units</li>
+<li style="margin-right: 16%; padding: 14px 18px; border-radius: 8px; background: #3A4A69; color: #FFFFFF"><b>Unit orchestrator</b>, inside its unit</li>
+<li style="margin-right: 24%; padding: 14px 18px; border-radius: 8px; background: #FFFFFF"><b>Specialist</b>, raises the problem</li>
+</ol>
+</section>
+<section style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; font-weight: 800; font-stretch: 112%; line-height: 1.2">What you may be asked</h2>
+<dl style="margin: 0; display: flex; flex-direction: column">
+<div style="padding: 0 0 14px; border-bottom: 1px solid #C3CCDA"><dt style="font-weight: 700">Approval</dt><dd style="margin: 0; color: #35435C">Allow something the agents may not do alone.</dd></div>
+<div style="padding: 14px 0; border-bottom: 1px solid #C3CCDA"><dt style="font-weight: 700">Judgment</dt><dd style="margin: 0; color: #35435C">Settle something that has no single right answer.</dd></div>
+<div style="padding: 14px 0; border-bottom: 1px solid #C3CCDA"><dt style="font-weight: 700">Physical action</dt><dd style="margin: 0; color: #35435C">Do something in the real world and report the result.</dd></div>
+<div style="padding: 14px 0 0"><dt style="font-weight: 700">Information</dt><dd style="margin: 0; color: #35435C">Share a fact that exists only outside the system.</dd></div>
+</dl>
+</section>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 26px; font-weight: 800; font-stretch: 112%; line-height: 1.2">Words you will see</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px 32px">
+<div><dt style="font-weight: 700">Context</dt><dd style="margin: 0; color: #35435C">The kind of operation being run, such as a software team or a store. It defines the units, roles, and rules.</dd></div>
+<div><dt style="font-weight: 700">Unit</dt><dd style="margin: 0; color: #35435C">A group of roles with one orchestrator, such as Product or Quality.</dd></div>
+<div><dt style="font-weight: 700">Task</dt><dd style="margin: 0; color: #35435C">One step of a case, given to one role.</dd></div>
+<div><dt style="font-weight: 700">External party</dt><dd style="margin: 0; color: #35435C">Someone outside the units, such as a supplier. Their answers are always checked.</dd></div>
+<div><dt style="font-weight: 700">Rule</dt><dd style="margin: 0; color: #35435C">A condition that must hold. Breaking it blocks the work or sends it up.</dd></div>
+<div><dt style="font-weight: 700">Activity</dt><dd style="margin: 0; color: #35435C">The full record of the case. Nothing in it is ever rewritten.</dd></div>
+</dl>
+</section>
+</div>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{narrow}}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Main" style="position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #0F1A2E; border-top: 1px solid #3A4A69">
+<sc-for list="{{bottom}}" as="link" hint-placeholder-count="3">
+<button onClick="{{link.open}}" aria-current="{{link.current}}" style="min-height: 60px; padding: 0 4px; border: 0; border-top: 3px solid {{link.line}}; background: transparent; color: {{link.color}}; font-size: 15px; font-weight: 600; cursor: pointer">{{link.name}}</button>
+</sc-for>
+</nav>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":null},"caseId":{"editor":null},"view":{"editor":null},"$preview":{"width":1440,"height":1800}}'>
+const CASES = [
+  {
+    id: 'share', title: 'Share a card with other people', repository: 'cardlist', context: 'software-dev', status: 'waiting', activity: '4 min ago', opened: 'today, 14:02',
+    branch: 'tulkas/20261213170214-share-a-card', request: 'Let a person share a card with other people.',
+    ask: 'Three decisions before the work starts', why: 'The requirements and the technical plan are ready. These choices change what gets built, so they are yours.', askedBy: 'the Product Owner',
+    reading: ['Requirements', 'Technical plan'], placeholder: 'For example: read only for now, and leave search for later',
+    questions: [
+      { id: 'q1', text: 'What can people do with a card shared with them?', options: [['Only read it', 'The smallest change. The owner stays the only editor.'], ['Read it and mark it done', 'Adds one permission. The owner sees who finished it.'], ['Edit everything', 'Two people can change the same card, so the plan grows to handle conflicts.']] },
+      { id: 'q2', multi: true, text: 'Where should shared cards appear?', options: [['In the person\'s own list', 'Mixed with their cards, with the owner\'s name.'], ['In a separate "Shared with me" list', 'Adds one screen.'], ['In search results', 'Search also looks through shared cards.']] },
+      { id: 'q3', text: 'Is the technical plan approved?', options: [['Approve the plan', 'Engineering starts now.'], ['Send it back', 'Say below what to change. Engineering revises it and asks again.']] }
+    ],
+    org: 'software', focus: 'po', agents: { you: ['you', [['T006', 'Answer three questions']]], po: ['asked', [['T001', 'Planned the work and asked you three questions']]], ba: ['done', [['T002', 'Wrote the requirements']]], ux: ['done', [['T003', 'Designed the sharing screens']]],
+      tl: ['waiting', [['T005', 'Accepted the technical plan']]], sa: ['done', [['T004', 'Wrote the technical plan']]] },
+    log: [['14:31', 'Product asked you three questions', 'Case is waiting'], ['14:30', 'Technical plan accepted', 'Checked by the Tech Lead'], ['14:19', 'Requirements accepted', 'Checked by the Product Owner'], ['14:02', 'Case opened', 'By you']],
+    docs: [['MD', 'Requirements', 'Business Analyst'], ['MD', 'Screen design', 'UX Designer'], ['MD', 'Technical plan', 'Software Architect']]
+  },
+  {
+    id: 'quote', title: 'Quotation in installments', repository: 'mock-store', context: 'firearm-store', status: 'waiting', activity: '1 h ago', opened: 'today, 11:20',
+    request: 'A customer wants a quotation, paying in installments.', ask: 'One decision on the credit limit', why: 'The financed amount is above the limit the store may approve alone. Finance and Sales could not settle it.', askedBy: 'the General Manager',
+    reading: ['Payment options'], placeholder: 'For example: offer the down payment, and hold the item for two days',
+    questions: [{ id: 'q1', text: 'What should the store offer?', options: [['Ask for a down payment', 'The financed part fits the limit. Sales sends the quotation.'], ['Approve above the limit', 'An exception for this case only.'], ['Offer full payment only', 'Sales sends the quotation without installments.']] }],
+    org: 'store', focus: 'gm', agents: { you: ['you', [['T010', 'Decide on the credit limit']]], gm: ['asked', [['T009', 'Could not approve above the limit, so it asked you']]], so: ['waiting', [['T001', 'Received the request']]], sc: ['done', [['T005', 'Confirmed what the customer wants']]],
+      io: ['done', [['T002', 'Reserved the item']]], sm: ['done', [['T006', 'Checked the stock']]], co: ['done', [['T003', 'Accepted the documents']]], ds: ['done', [['T007', 'Checked the documents']]], fo: ['waiting', [['T004', 'Found the amount above the limit']]], pc: ['done', [['T008', 'Calculated the installments']]] },
+    log: [['12:04', 'General Manager asked you', 'Case is waiting'], ['11:58', 'Finance raised the problem', 'Above the credit limit'], ['11:20', 'Case opened', 'By you']],
+    docs: [['MD', 'Payment options', 'Payments and Credit Specialist']]
+  },
+  {
+    id: 'overdue', title: 'Show how many cards are overdue', repository: 'cardlist', context: 'software-dev', status: 'working', activity: 'just now', opened: 'today, 13:10', branch: 'tulkas/20261213161012-overdue-count',
+    request: 'Show how many cards are overdue.', headline: 'Quality is checking the change', summary: 'Nothing needs you right now. If a question comes up, this case moves to "Waiting for you".',
+    org: 'software', focus: 'ql', agents: { you: ['free', [['T005', 'Approved the plan']]], po: ['waiting', [['T001', 'Planned the work']]], ba: ['done', [['T002', 'Wrote the requirements']]], ux: ['done', [['T003', 'Designed the counter']]],
+      tl: ['waiting', [['T010', 'Accepted the change']]], sa: ['done', [['T004', 'Wrote the technical plan']]], sd: ['done', [['T006', 'Made the change']]], ql: ['waiting', [['T007', 'Started two checks and waits for both']]], qa: ['working', [['T008', 'Running the change and the tests']]], sr: ['working', [['T009', 'Looking for security gaps']]] },
+    log: [['14:33', 'Two checks started', 'QA and security, at the same time'], ['14:32', 'Change accepted', 'Checked by the Tech Lead'], ['13:10', 'Case opened', 'By you']], docs: [['MD', 'Requirements', 'Business Analyst'], ['MD', 'Technical plan', 'Software Architect']]
+  },
+  {
+    id: 'due', title: 'Fix the due date on copied cards', repository: 'cardlist', context: 'software-dev', status: 'closed', activity: 'yesterday', opened: 'yesterday, 09:41', branch: 'tulkas/20261212124103-copied-due-date',
+    request: 'Copied cards lose their due date.', headline: 'Delivered and closed', summary: 'Copied cards now keep their due date. You closed this case yesterday.',
+    org: 'software', focus: 'po', agents: { you: ['done', [['T009', 'Accepted the result']]], po: ['done', [['T001', 'Planned the work and delivered it']]], ba: ['done', [['T002', 'Wrote the defect report']]],
+      tl: ['done', [['T003', 'Accepted the fix']]], sa: ['done', [['T004', 'Wrote the technical plan']]], sd: ['done', [['T005', 'Made the fix']]], ql: ['done', [['T006', 'Passed the fix']]], qa: ['done', [['T007', 'Ran the fix and the tests']]], sr: ['done', [['T008', 'Found no gaps']]] },
+    log: [['11:15', 'Case closed', 'By you'], ['11:02', 'Result delivered', 'By the Product Owner'], ['09:41', 'Case opened', 'By you']], docs: [['MD', 'Defect report', 'Business Analyst']]
+  }
+];
+const NAMES = { you: 'You', po: 'Product Owner', ba: 'Business Analyst', ux: 'UX Designer', tl: 'Tech Lead', sa: 'Software Architect', sd: 'Software Developer', ql: 'Quality Lead', qa: 'QA Developer', sr: 'Security Reviewer',
+  gm: 'General Manager', so: 'Sales Orchestrator', sc: 'Sales Consultant', io: 'Inventory Orchestrator', sm: 'Stock Manager', co: 'Compliance Orchestrator', ds: 'Documentation Specialist', fo: 'Finance Orchestrator', pc: 'Payments and Credit Specialist' };
+const TASK_STATES = { you: 'Your turn', asked: 'Waiting', waiting: 'Waiting', working: 'Working', done: 'Done', free: 'Done' };
+const INK = '#0F1A2E', SOFT = '#51607A', GOLD = '#FFC42E';
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const narrow = typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth < 860;
+    this.state = { narrow, screen: props.screen || (narrow ? 'list' : 'case'), caseId: props.caseId || 'share', org: 'software', view: props.view || null, tab: 'Tasks', picks: { shareq1: [1] }, messages: {}, sent: {}, added: [], request: '', repository: 'cardlist' };
+    this.rootRef = (element) => { this.root = element; };
+    this.measure = () => {
+      const width = this.root ? this.root.offsetWidth : 0;
+      if (width && (width < 860) !== this.state.narrow) this.setState({ narrow: width < 860 });
+    };
+  }
+  componentDidMount() {
+    this.measure();
+    if (typeof ResizeObserver !== 'undefined' && this.root) { this.observer = new ResizeObserver(this.measure); this.observer.observe(this.root); }
+  }
+  componentWillUnmount() { if (this.observer) this.observer.disconnect(); }
+
+  go(screen, more) { this.setState({ screen, ...more }); }
+
+  statusOf(item) { return this.state.sent[item.id] ? 'working' : item.status; }
+
+  toggle(question, key, index) {
+    const now = this.state.picks[key] || [];
+    const next = question.multi ? (now.includes(index) ? now.filter((i) => i !== index) : [...now, index].sort()) : [index];
+    this.setState({ picks: { ...this.state.picks, [key]: next } });
+  }
+
+  renderVals() {
+    const s = this.state, narrow = s.narrow;
+    const screen = !narrow && s.screen === 'list' ? 'case' : s.screen;
+    const all = [...s.added, ...CASES];
+    const current = all.find((item) => item.id === s.caseId) || all[0];
+    const status = this.statusOf(current);
+
+    const waiting = status === 'waiting', view = s.view && (waiting || s.view !== 'questions') ? s.view : waiting ? 'questions' : 'agents';
+    const views = [['questions', 'Questions'], ['agents', 'Agents'], ['details', 'Details']].filter(([key]) => waiting || key !== 'questions').map(([key, name]) => ({ name, pick: () => this.setState({ view: key }), pressed: view === key ? 'true' : 'false', background: view === key ? '#FFFFFF' : 'transparent', color: view === key ? INK : '#35435C' }));
+
+    const groups = [['Waiting for you', 'waiting', GOLD], ['In progress', 'working', '#C9D3E5'], ['Closed', 'closed', '#C9D3E5']].map(([name, key, color]) => {
+      const items = all.filter((item) => this.statusOf(item) === key).map((item) => {
+        const selected = !narrow && screen === 'case' && item.id === current.id;
+        const count = (item.questions || []).length;
+        return { title: item.title, repository: item.repository, activity: s.sent[item.id] ? 'just now' : item.activity, waiting: key === 'waiting', questionCount: count,
+          questionLabel: count === 1 ? '1 question' : count + ' questions', current: selected ? 'page' : undefined, background: selected ? '#2B3B5C' : 'transparent',
+          open: () => this.go('case', { caseId: item.id, view: null, tab: 'Tasks' }) };
+      });
+      return { name, color, count: items.length, items };
+    }).filter((group) => group.count);
+    const waitingCount = all.filter((item) => this.statusOf(item) === 'waiting').length;
+
+    let answered = 0;
+    const questions = (current.questions || []).map((question) => {
+      const key = current.id + question.id, picked = s.picks[key] || [];
+      if (picked.length) answered += 1;
+      return { id: key, text: question.text, hint: question.multi ? 'Choose all that apply' : '', type: question.multi ? 'checkbox' : 'radio',
+        options: question.options.map(([label, consequence], index) => {
+          const on = picked.includes(index);
+          return { label, consequence, picked: on, border: on ? INK : '#B4C0D2', ring: on ? 'inset 0 0 0 1px ' + INK : 'none', background: on ? '#FFF4D1' : '#FFFFFF', toggle: () => this.toggle(question, key, index) };
+        }) };
+    });
+    const message = s.messages[current.id] || '';
+    const total = questions.length, ready = (total > 0 && answered === total) || message.trim() !== '';
+    const progress = message.trim() && answered < total ? 'Your message will be sent' + (answered ? ' with ' + answered + ' of ' + total + ' choices' : '')
+      : total === 1 ? (answered ? 'Ready to send' : 'Choose one, or write your answer') : answered + ' of ' + total + ' answered';
+
+    const send = () => {
+      const lines = questions.map((question) => question.options.filter((option) => option.picked).map((option) => option.label).join(', ')).filter(Boolean);
+      if (message.trim()) lines.push(message.trim());
+      this.setState({ view: null, sent: { ...s.sent, [current.id]: lines.join('\n') } });
+    };
+    const sent = s.sent[current.id];
+    let agents = current.agents;
+    if (sent) agents = { ...agents, you: ['free', [[agents.you[1][0][0], 'You answered']]], [current.focus]: ['working', [...agents[current.focus][1], ['Now', 'Continuing with your answer']]] };
+
+    const tasks = Object.entries(agents).flatMap(([id, [state, list]]) => list.map(([task, text]) => [task, NAMES[id], text, TASK_STATES[state]])).filter(([task]) => task !== 'Now').sort((a, b) => a[0].localeCompare(b[0]));
+    const sets = { Tasks: tasks, Activity: sent ? [['Now', 'You answered', 'The case continues'], ...current.log] : current.log, Documents: current.docs };
+    const colors = { 'Your turn': '#6B4A00', Working: '#1F4FD1', Done: '#35435C', Waiting: SOFT };
+    const rows = sets[s.tab].map(([mark, title, detail, state]) => {
+      return { mark, title, detail, state: state || '', color: colors[state] || SOFT };
+    });
+
+    const startReady = s.request.trim() !== '';
+    const start = () => {
+      const id = 'new' + s.added.length, text = s.request.trim(), store = s.repository === 'mock-store';
+      const title = text.length > 60 ? text.slice(0, 57) + '…' : text;
+      this.setState({ added: [{ id, title, repository: s.repository, context: store ? 'firearm-store' : 'software-dev', status: 'working', activity: 'just now', opened: 'just now', request: text,
+        headline: 'The case is open', summary: (store ? 'Sales' : 'Product') + ' is planning the work. You will see it here if something needs you.', org: store ? 'store' : 'software', focus: store ? 'so' : 'po', agents: { you: ['free', []], [store ? 'so' : 'po']: ['working', [['T001', 'Planning the work']]] },
+        log: [['Now', 'Case opened', 'By you']], docs: [] }, ...s.added], request: '', view: null, caseId: id, screen: 'case', tab: 'Tasks' });
+    };
+    const nav = (name, key) => {
+      const on = key === 'list' ? screen === 'list' || screen === 'case' : screen === key;
+      return { name, open: () => this.go(key), current: on ? 'page' : undefined, line: on ? GOLD : 'transparent', color: on ? '#FFFFFF' : '#C9D3E5' };
+    };
+    const button = (on) => [on ? INK : '#D5DCE6', on ? '#FFFFFF' : '#51607A'];
+    const [sendBackground, sendColor] = button(ready), [startBackground, startColor] = button(startReady);
+
+    return {
+      rootRef: this.rootRef, narrow, wide: !narrow, shellDirection: narrow ? 'column' : 'row',
+      showSide: !narrow || screen === 'list', showMain: !narrow || screen !== 'list', sideWidth: narrow ? '100%' : '312px', sideFlex: narrow ? '1 0 auto' : 'none',
+      mainPadding: narrow ? '16px 16px 40px' : '40px 40px 64px', panelPadding: narrow ? '18px 16px' : '24px 28px', titleSize: narrow ? '28px' : '38px', heroSize: narrow ? '36px' : '60px',
+      caseGap: narrow ? '20px' : '28px', views, showSummary: !narrow || !!sent || view !== 'agents', agentsFull: narrow ? view === 'agents' : !waiting, agentsSide: !narrow && waiting, showBody: !narrow || view !== 'agents', showQuestions: waiting && (!narrow || view === 'questions'), showDetails: !narrow || view === 'details',
+      howOrg: s.org, orgs: [['software', 'Software team'], ['store', 'Store']].map(([key, name]) => ({ name, pick: () => this.setState({ org: key }), pressed: s.org === key ? 'true' : 'false', background: s.org === key ? INK : 'transparent', color: s.org === key ? '#FFFFFF' : INK })),
+      isCase: screen === 'case', isNew: screen === 'new', isHow: screen === 'how',
+      waitingLabel: waitingCount ? waitingCount + ' waiting for you' : 'Nothing waiting', groups,
+      goNew: () => this.go('new'), goHow: () => this.go('how'), goList: () => this.go('list'), howCurrent: screen === 'how' ? 'page' : undefined, howBackground: screen === 'how' ? '#2B3B5C' : '#1B2842',
+      case: { ...current, questions, agents, waiting: status === 'waiting', notWaiting: status !== 'waiting', sentText: sent || '', branch: current.branch || '',
+        headline: sent ? 'Your answer was sent' : current.headline, summary: sent ? 'The case is moving again. You will see it here if something else needs you.' : current.summary,
+        reading: (current.reading || []).map((name) => ({ name, open: () => this.setState({ tab: 'Documents', view: 'details' }) })) },
+      message, writeMessage: (event) => this.setState({ messages: { ...s.messages, [current.id]: event.target.value } }), send, cannotSend: !ready, sendBackground, sendColor, progress,
+      tabs: ['Tasks', 'Activity', 'Documents'].map((name) => ({ name, open: () => this.setState({ tab: name }), pressed: s.tab === name ? 'true' : 'false', line: s.tab === name ? INK : 'transparent', color: s.tab === name ? INK : SOFT })), rows,
+      request: s.request, writeRequest: (event) => this.setState({ request: event.target.value }), newRepository: s.repository, pickRepository: (event) => this.setState({ repository: event.target.value }), start, cannotStart: !startReady, startBackground, startColor,
+      bottom: [nav('Cases', 'list'), nav('New case', 'new'), nav('How it works', 'how')]
+    };
+  }
+}
+</script>
+</body>
+</html>

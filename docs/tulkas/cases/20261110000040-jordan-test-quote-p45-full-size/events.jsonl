@@ -110,3 +110,4 @@
 {"ts":"2026-11-10T00:15:00Z","actor":"sales-orchestrator","type":"state-changed","task_id":"T017","data":{"file":"state/sales.json","note":"operator decision HR-001 recorded; case on hold awaiting CAT-HG-002 restock"}}
 {"ts":"2026-11-10T00:15:00Z","actor":"sales-orchestrator","type":"task-completed","task_id":"T017","data":{"summary":"Recorded operator answer 3 (wait for CAT-HG-002 restock). Item still unavailable (T010), no quote. Blocking-findings case response: case on hold until the operator resumes it after restock."}}
 {"ts":"2026-11-10T00:15:01Z","actor":"dispatcher","type":"case-response","task_id":"T017","data":{"type":"blocking-findings","source":"tasks/T017/output.json","presented_to":"operator"}}
+{"ts":"2026-12-14T14:13:46Z","actor":"dispatcher","type":"case-closed","data":{"reason":"abandoned","note":"early test case, no longer needed","final_response":"tasks/T017/output.json","open_tasks":[]}}

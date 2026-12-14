@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent tree</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div ref="{{rootRef}}" style="display: flex; flex-direction: column; gap: 16px; color: #0F1A2E; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 1.3">
+
+<sc-if value="{{wide}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center">
+<button onClick="{{you.pick}}" aria-pressed="{{you.pressed}}" style="width: 220px; min-height: 56px; padding: 8px 12px; border: 2px {{you.line}} {{you.border}}; border-radius: 8px; background: {{you.background}}; color: {{you.ink}}; box-shadow: {{you.ring}}; font: inherit; text-align: center; cursor: pointer; display: flex; flex-direction: column; justify-content: center"><b>{{you.name}}</b><span style="font-size: 14px">{{you.label}}</span></button>
+<span aria-hidden="true" style="width: 2px; height: 20px; background: #76849C"></span>
+<sc-if value="{{hasTop}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{top.pick}}" aria-pressed="{{top.pressed}}" style="width: 220px; min-height: 56px; padding: 8px 12px; border: 2px {{top.line}} {{top.border}}; border-radius: 8px; background: {{top.background}}; color: {{top.ink}}; box-shadow: {{top.ring}}; font: inherit; text-align: center; cursor: pointer; display: flex; flex-direction: column; justify-content: center"><b>{{top.name}}</b><span style="font-size: 14px">{{top.label}}</span></button>
+<span aria-hidden="true" style="width: 2px; height: 20px; background: #76849C"></span>
+</sc-if>
+<div style="align-self: stretch; display: grid; grid-template-columns: {{columns}}">
+<sc-for list="{{units}}" as="unit" hint-placeholder-count="3">
+<div style="min-width: 0">
+<div aria-hidden="true" style="position: relative; height: 20px"><span style="position: absolute; top: 0; left: {{unit.left}}; right: {{unit.right}}; height: 2px; background: #76849C"></span><span style="position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 20px; background: #76849C"></span></div>
+<div style="padding: 0 6px">
+<button onClick="{{unit.pick}}" aria-pressed="{{unit.pressed}}" style="box-sizing: border-box; width: 100%; min-height: 60px; padding: 8px 12px; border: 2px {{unit.line}} {{unit.border}}; border-radius: 8px; background: {{unit.background}}; color: {{unit.ink}}; box-shadow: {{unit.ring}}; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center"><b>{{unit.name}}</b><span style="font-size: 14px">{{unit.label}}</span></button>
+<sc-for list="{{unit.people}}" as="person" hint-placeholder-count="2">
+<div style="position: relative; padding: 8px 0 0 28px">
+<span aria-hidden="true" style="position: absolute; left: 12px; top: 0; width: 2px; height: {{person.spine}}; background: #76849C"></span><span aria-hidden="true" style="position: absolute; left: 12px; top: 34px; width: 16px; height: 2px; background: #76849C"></span>
+<button onClick="{{person.pick}}" aria-pressed="{{person.pressed}}" style="box-sizing: border-box; width: 100%; min-height: 52px; padding: 6px 10px; border: 2px {{person.line}} {{person.border}}; border-radius: 8px; background: {{person.background}}; color: {{person.ink}}; box-shadow: {{person.ring}}; font: inherit; font-size: 15px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center"><b style="font-weight: 600">{{person.name}}</b><span style="font-size: 14px">{{person.label}}</span></button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{stacked}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column">
+<button onClick="{{you.pick}}" aria-pressed="{{you.pressed}}" style="min-height: 48px; padding: 6px 12px; border: 2px {{you.line}} {{you.border}}; border-radius: 8px; background: {{you.background}}; color: {{you.ink}}; box-shadow: {{you.ring}}; font: inherit; text-align: left; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px"><b>{{you.name}}</b><span style="font-size: 14px">{{you.label}}</span></button>
+<sc-if value="{{hasTop}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="margin-left: 12px; width: 2px; height: 10px; background: #76849C"></span>
+<button onClick="{{top.pick}}" aria-pressed="{{top.pressed}}" style="min-height: 48px; padding: 6px 12px; border: 2px {{top.line}} {{top.border}}; border-radius: 8px; background: {{top.background}}; color: {{top.ink}}; box-shadow: {{top.ring}}; font: inherit; text-align: left; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px"><b>{{top.name}}</b><span style="font-size: 14px">{{top.label}}</span></button>
+</sc-if>
+<sc-for list="{{units}}" as="unit" hint-placeholder-count="3">
+<div style="position: relative; padding: 10px 0 0 28px">
+<span aria-hidden="true" style="position: absolute; left: 12px; top: 0; width: 2px; height: {{unit.spine}}; background: #76849C"></span><span aria-hidden="true" style="position: absolute; left: 12px; top: 34px; width: 16px; height: 2px; background: #76849C"></span>
+<button onClick="{{unit.pick}}" aria-pressed="{{unit.pressed}}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 12px; border: 2px {{unit.line}} {{unit.border}}; border-radius: 8px; background: {{unit.background}}; color: {{unit.ink}}; box-shadow: {{unit.ring}}; font: inherit; text-align: left; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px"><b>{{unit.name}}</b><span style="font-size: 14px">{{unit.label}}</span></button>
+<sc-for list="{{unit.people}}" as="person" hint-placeholder-count="2">
+<div style="position: relative; padding: 6px 0 0 28px">
+<span aria-hidden="true" style="position: absolute; left: 12px; top: 0; width: 2px; height: {{person.spineStacked}}; background: #76849C"></span><span aria-hidden="true" style="position: absolute; left: 12px; top: 28px; width: 16px; height: 2px; background: #76849C"></span>
+<button onClick="{{person.pick}}" aria-pressed="{{person.pressed}}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 5px 10px; border: 2px {{person.line}} {{person.border}}; border-radius: 8px; background: {{person.background}}; color: {{person.ink}}; box-shadow: {{person.ring}}; font: inherit; font-size: 15px; text-align: left; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px"><b style="font-weight: 600">{{person.name}}</b><span style="font-size: 14px">{{person.label}}</span></button>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{compact}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column">
+<button onClick="{{you.pick}}" aria-pressed="{{you.pressed}}" aria-label="{{you.spoken}}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 12px; border: 2px {{you.line}} {{you.border}}; border-radius: 8px; background: {{you.background}}; color: {{you.ink}}; box-shadow: {{you.ring}}; font: inherit; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left"><b>{{you.name}}</b><span style="font-size: 14px">{{you.label}}</span></button>
+<sc-if value="{{hasTop}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="margin-left: 6px; width: 2px; height: 12px; background: #76849C"></span>
+<button onClick="{{top.pick}}" aria-pressed="{{top.pressed}}" aria-label="{{top.spoken}}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 12px; border: 2px {{top.line}} {{top.border}}; border-radius: 8px; background: {{top.background}}; color: {{top.ink}}; box-shadow: {{top.ring}}; font: inherit; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left"><b>{{top.name}}</b><span style="font-size: 14px">{{top.label}}</span></button>
+</sc-if>
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="1">
+<div style="position: relative; padding: 18px 0 0 14px">
+<span aria-hidden="true" style="position: absolute; left: 6px; top: 0; width: 2px; height: {{row.spine}}; background: #76849C"></span><span aria-hidden="true" style="position: absolute; left: 6px; right: {{row.right}}; top: 8px; height: 2px; background: #76849C"></span>
+<div style="display: grid; align-items: start; gap: 6px; grid-template-columns: {{rowColumns}}">
+<sc-for list="{{row.units}}" as="unit" hint-placeholder-count="3">
+<div style="position: relative; min-width: 0">
+<span aria-hidden="true" style="position: absolute; left: calc(50% - 1px); top: -10px; width: 2px; height: 10px; background: #76849C"></span>
+<button onClick="{{unit.pick}}" aria-pressed="{{unit.pressed}}" aria-label="{{unit.spoken}}" style="box-sizing: border-box; width: 100%; min-height: 58px; padding: 6px 4px; border: 2px {{unit.line}} {{unit.border}}; border-radius: 8px; background: {{unit.background}}; color: {{unit.ink}}; box-shadow: {{unit.ring}}; font: inherit; font-size: 14px; font-stretch: 76%; line-height: 1.2; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left"><b style="font-weight: 700; overflow-wrap: anywhere">{{unit.short}}</b><span style="font-size: 13px; font-stretch: 90%">{{unit.brief}}</span></button>
+<sc-for list="{{unit.people}}" as="person" hint-placeholder-count="2">
+<div style="position: relative; padding: 6px 0 0 10px">
+<span aria-hidden="true" style="position: absolute; left: 2px; top: 0; width: 2px; height: {{person.spineStacked}}; background: #76849C"></span><span aria-hidden="true" style="position: absolute; left: 2px; top: 28px; width: 8px; height: 2px; background: #76849C"></span>
+<button onClick="{{person.pick}}" aria-pressed="{{person.pressed}}" aria-label="{{person.spoken}}" style="box-sizing: border-box; width: 100%; min-height: 58px; padding: 6px 4px; border: 2px {{person.line}} {{person.border}}; border-radius: 8px; background: {{person.background}}; color: {{person.ink}}; box-shadow: {{person.ring}}; font: inherit; font-size: 14px; font-stretch: 76%; line-height: 1.2; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left"><b style="font-weight: 600; overflow-wrap: anywhere">{{person.short}}</b><span style="font-size: 13px; font-stretch: 90%">{{person.label}}</span></button>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{showDetail}}" hint-placeholder-val="{{ true }}">
+<section role="status" style="position: {{detailPosition}}; bottom: 72px; box-shadow: {{detailShadow}}; padding: 14px 16px; border-radius: 8px; background: #FFFFFF; border: 1px solid #D5DCE6; display: flex; flex-direction: column; gap: 4px; line-height: 1.45">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px"><b>{{detail.name}}</b><sc-if value="{{compact}}" hint-placeholder-val="{{ false }}"><button onClick="{{close}}" aria-label="Close" style="flex: none; width: 44px; height: 44px; margin: -12px -12px -8px 0; border: 0; background: transparent; color: #0F1A2E; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l10 10M14 4 4 14"></path></svg></button></sc-if></div>
+<span style="color: #35435C">{{detail.about}}</span>
+<sc-for list="{{detail.tasks}}" as="task" hint-placeholder-count="1">
+<span style="display: flex; gap: 10px; align-items: baseline; padding-top: 4px"><span style="flex: none; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 14px; color: #51607A">{{task.id}}</span><span>{{task.text}}</span></span>
+</sc-for>
+</section>
+</sc-if>
+<sc-if value="{{showHint}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 15px; color: #51607A">Tap an agent to see its work.</p></sc-if>
+<sc-if value="{{absent}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 15px; line-height: 1.45; color: #51607A">{{absent}}</p></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"org":{"editor":"enum","options":["software","store"],"default":"software"},"agents":{"editor":null},"caseKey":{"editor":null},"phone":{"editor":"boolean","default":false},"focus":{"editor":null},"$preview":{"width":1048,"height":460}}'>
+const ORGS = {
+  software: { top: null, start: 'po', units: [
+    ['po', 'Product Owner', 'Product', 'Receives the case, plans the product work, and sends you the result.', [['ba', 'Business Analyst', 'Writes the requirements in plain language.'], ['ux', 'UX Designer', 'Designs the screens and how they behave.']]],
+    ['tl', 'Tech Lead', 'Engineering', 'Accepts or rejects the technical plan and the change itself.', [['sa', 'Software Architect', 'Turns the requirements into a technical plan.'], ['sd', 'Software Developer', 'Makes the change by following the plan.']]],
+    ['ql', 'Quality Lead', 'Quality', 'Turns what the checks find into a pass or a fail.', [['qa', 'QA Developer', 'Runs the change and compares it with the requirements.'], ['sr', 'Security Reviewer', 'Looks for security gaps in the change.']]]
+  ] },
+  store: { top: ['gm', 'General Manager', 'All units', 'Settles conflicts and problems that involve more than one unit.'], start: 'gm', units: [
+    ['so', 'Sales Orchestrator', 'Sales', 'Receives the case and sends you the result.', [['sc', 'Sales Consultant', 'Finds out what the customer needs.'], ['cs', 'Customer Support', 'Explains where a case stands.']]],
+    ['io', 'Inventory Orchestrator', 'Inventory', 'Confirms and reserves items.', [['sm', 'Stock Manager', 'Keeps stock records right.'], ['ro', 'Receiving Operations', 'Records arrivals and deliveries.']]],
+    ['co', 'Compliance Orchestrator', 'Compliance', 'Decides whether the requirements are met.', [['ds', 'Documentation Specialist', 'Checks documents and customer details.'], ['rv', 'Regulatory Verification Specialist', 'Prepares background checks and reads the answers.'], ['lr', 'Legal Review Specialist', 'Spots cases that need a person.']]],
+    ['fo', 'Finance Orchestrator', 'Finance', 'Decides on payments within its limits.', [['pc', 'Payments and Credit Specialist', 'Works out payments and installments.'], ['as', 'Accounting Specialist', 'Writes the ledger entries.'], ['fa', 'Financial Analyst', 'Looks for anything unusual.']]],
+    ['pu', 'Purchasing Orchestrator', 'Purchasing', 'Buys from suppliers and customers.', [['sl', 'Supplier Relations Specialist', 'Writes to suppliers and reads their replies.'], ['pa', 'Procurement Analyst', 'Compares supplier options.'], ['ua', 'Used-Item Acquisition Specialist', 'Prepares the purchase of used items.']]],
+    ['to', 'Technical Services Orchestrator', 'Technical Services', 'Decides on the condition of items.', [['ca', 'Condition Assessment Specialist', 'Assesses an item from its documents.'], ['qm', 'Quality Assurance Manager', 'Says what to do when results conflict.'], ['cr', 'Collectibles Research Specialist', 'Researches an item\'s history.']]]
+  ] }
+};
+const STATES = {
+  you: ['#FFC42E', '#FFC42E', '#0F1A2E', 'Your turn'], asked: ['#FFF4D1', '#A87900', '#0F1A2E', 'Asked you'], working: ['#0F1A2E', '#0F1A2E', '#FFFFFF', 'Working'],
+  done: ['#FFFFFF', '#76849C', '#0F1A2E', 'Done'], waiting: ['#E2E7EF', '#76849C', '#0F1A2E', 'Waiting'], idle: ['transparent', '#8A97AD', '#4A5870', 'Not started'], free: ['#FFFFFF', '#FFC42E', '#0F1A2E', 'Nothing to do']
+};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { width: 0, pick: null };
+    this.rootRef = (element) => { this.root = element; };
+    this.measure = () => { const width = this.root ? this.root.offsetWidth : 0; if (width && width !== this.state.width) this.setState({ width }); };
+  }
+  componentDidMount() {
+    this.measure();
+    if (typeof ResizeObserver !== 'undefined' && this.root) { this.observer = new ResizeObserver(this.measure); this.observer.observe(this.root); }
+  }
+  componentWillUnmount() { if (this.observer) this.observer.disconnect(); }
+  renderVals() {
+    const orgName = this.props.org ?? 'software', org = ORGS[orgName], agents = this.props.agents, key = (this.props.caseKey ?? 'how') + orgName;
+    const phone = this.props.phone === true || this.props.phone === 'true', shownUnits = org.units.filter((unit) => !agents || org.units.length < 5 || agents[unit[0]] || unit[4].some((person) => agents[person[0]]));
+    const last = shownUnits.length - 1, wide = this.state.width === 0 || this.state.width >= shownUnits.length * 165, compact = phone && !wide;
+    const picked = this.state.pick && this.state.pick.key === key ? this.state.pick.id : null, chosen = picked || (compact ? null : this.props.focus ?? org.start);
+    const known = {};
+    const node = (id, name, kind, about, look) => {
+      const entry = agents ? agents[id] || ['idle', []] : null;
+      const [background, border, ink, word] = entry ? STATES[entry[0]] : look;
+      known[id] = { name: kind && id !== 'you' ? name + ', ' + kind : name, about, tasks: entry ? (entry[1] || []).map(([task, text]) => ({ id: task, text })) : [] };
+      return { name, short: name.replace(/ (Orchestrator|Specialist)$/, ''), spoken: name + ', ' + (entry ? word : kind), background, border, ink, line: entry && entry[0] === 'idle' ? 'dashed' : 'solid', label: entry ? word : kind, brief: entry ? word : 'orchestrator', ring: id === chosen ? '0 0 0 2px #EFF2F6, 0 0 0 5px #1F4FD1' : 'none', pressed: id === chosen ? 'true' : 'false', pick: () => this.setState({ pick: compact && id === chosen ? null : { key, id } }) };
+    };
+    const LEAD = ['#0F1A2E', '#0F1A2E', '#FFFFFF'], WORKER = ['#FFFFFF', '#76849C', '#0F1A2E'];
+    const shown = shownUnits, hidden = org.units.filter((unit) => !shown.includes(unit)).map((unit) => unit[2]);
+    const units = shown.map(([id, name, unit, about, people], index) => ({
+      ...node(id, name, 'leads ' + unit, about, LEAD), left: index === 0 ? '50%' : '0', right: index === last ? '50%' : '0', spine: index === last ? '36px' : '100%',
+      people: people.map(([pid, pname, pabout], place) => ({ ...node(pid, pname, 'specialist', pabout, WORKER), spine: place === people.length - 1 ? '36px' : '100%', spineStacked: place === people.length - 1 ? '30px' : '100%' }))
+    }));
+    const you = node('you', 'You', 'final decision', 'You open the case, answer what only a person can decide, and close it.', ['#FFC42E', '#FFC42E', '#0F1A2E']);
+    const top = org.top ? node(org.top[0], org.top[1], 'leads all units', org.top[3], LEAD) : you;
+    const most = this.state.width < 340 ? 2 : 3, across = shown.length === 4 ? 2 : Math.min(shown.length, most), rows = [];
+    for (let i = 0; i < units.length; i += across) {
+      const part = units.slice(i, i + across);
+      rows.push({ units: part, spine: i + across >= units.length ? '10px' : '100%', right: 'calc((100% - 14px) * ' + (across - part.length + 0.5) / across + ')' });
+    }
+    return { rootRef: this.rootRef, showDetail: !compact || !!picked, showHint: compact && !picked, close: () => this.setState({ pick: null }), wide, stacked: !wide && !phone, compact, rows, rowColumns: 'repeat(' + across + ', minmax(0, 1fr))', detailPosition: compact ? 'sticky' : 'static', detailShadow: compact ? '0 4px 16px rgba(15, 26, 46, 0.18)' : 'none', you, top, hasTop: !!org.top, units, columns: 'repeat(' + shown.length + ', minmax(0, 1fr))', detail: known[chosen] || known[org.start] || known.you,
+      absent: hidden.length ? 'Not part of this case: ' + hidden.join(', ') + '.' : '' };
+  }
+}
+</script>
+</body>
+</html>

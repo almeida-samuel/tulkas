@@ -183,6 +183,7 @@ VERSION                     # framework version
 scripts/deploy.sh           # deploys the framework and contexts to ~/.claude
 bin/tulkas                  # the tulkas command (optional web interface)
 ui/                         # the web interface: Ruby, in a Docker image
+docs/design/web-interface/  # the design the web interface was built from
 benchmarks/
   README.md                 # how to run a benchmark and what is measured
   <benchmark>/              # request, operator script, expected result, baseline, and fixture
@@ -233,7 +234,7 @@ A context whose cases change the repository they run in declares a **case branch
 
 ### Web Interface
 
-`tulkas web` (`bin/tulkas`) starts an optional, local web page that shows the cases of every repository with a running Claude Code session: their agents as a tree with what each one is doing, their tasks, activity, documents, and whatever waits for the operator. It also explains how the framework works. How to use and test it: `ui/README.md`.
+`tulkas web` (`bin/tulkas`) starts an optional, local web page that shows the cases of every repository with a running Claude Code session: their agents as a tree with what each one is doing, their tasks, activity, documents, and whatever waits for the operator. It also explains how the framework works. How to use and test it: `ui/README.md`. The design it was built from: `docs/design/web-interface/`.
 
 - **Optional.** The framework runs the same without it. Nothing in `.claude/` or `contexts/` may refer to it.
 - **Never writes a case file.** It reads the files the `case-protocol` skill defines. To start or answer a case it gives the operator's words to Claude Code, where the dispatcher records them as usual. When the protocol changes, `ui/lib/case.rb` follows it.
@@ -283,7 +284,11 @@ A fixture is benchmark data for one context. The framework never reads it, and n
 **Deferred until after 1.0 (ask the user before starting any):**
 - Formal schemas for context definitions, which stay Markdown with a fixed structure until then.
 - Fixed workflow templates, and the rules for dynamic extensions: when an orchestrator may insert a step, and where in a template that is allowed.
-- How to convert the `.claude/` definitions when moving to another runtime; nothing is done until a second runtime is chosen.
+- **A second runtime: Kiro** (Amazon), chosen by the user as the next one after Claude Code. Not started. Findings below are from its documentation in December 2026, not from a trial:
+  - *Fit.* Kiro has role files in Markdown (`.kiro/agents/`), skills, parallel subagents, and sessions that can be continued by ID. Differences to handle: skills listed for a role load on demand instead of being preloaded; a role with its own file doesn't get the steering files (our rules) unless it lists them; and with no person at the terminal, any action not allowed in advance is refused.
+  - *Plan.* (1) A trial outside the framework: convert only the roles one case needs and run the `store-installment-escalation` benchmark. (2) Keep `.claude/` as the single source and have `scripts/deploy.sh` generate the Kiro files; this needs the user's approval, since that script may only copy files today. (3) Add Kiro to the web interface (next item).
+  - *To check in the trial.* Whether a case started in one runtime can continue in the other, since its state lives in files.
+- **Other tools in the web interface** (Kiro first, then Codex and similar ones). Showing a case depends only on its files, but finding sessions, starting cases, and sending answers call `claude` in `bin/tulkas`, and the agent tree reads the role files in `~/.claude`. A tool can be added only once it is a runtime that can run cases. Then: move those commands to one file per tool, show which tool runs each session, and let the operator choose one for a new case. Codex keeps its roles in TOML files, so they would need converting.
 
 **Ideas (not scheduled):**
 - **A run mode for changes.** A context can handle a change to delivered work in two ways. In **full-cycle**, a change goes back through every stage it affects: product documents revised by their authors, a revised technical plan, and a new approval. In **forward-only**, a change the operator states exactly moves straight ahead: the orchestrator records it as a revision of the documents it touches, it is implemented and verified, and nothing earlier is reopened. software-dev today does both, choosing per change: forward-only for a *direct change* (the `software-dev-work-intake` guide, *After Delivery*), full-cycle for the rest. A later version could let the operator pick the mode for a case (e.g., `/run-case --full-cycle | --forward-only`), when a team wants every change reviewed by every role, or as few turns as possible.
