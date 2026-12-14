@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" alt="Tulkas logo" width="320">
+  <img src="ui/images/logo-vertical.png" alt="Tulkas logo" width="320">
 </p>
 
 # Tulkas
