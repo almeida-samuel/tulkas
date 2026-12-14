@@ -23,6 +23,7 @@ This file covers the **framework**. The case protocol (how agents read and write
   - [Persistence](#persistence)
   - [Workspace](#workspace)
   - [Execution Model](#execution-model)
+  - [Web Interface](#web-interface)
 - [Code Style & Patterns](#code-style--patterns)
   - [Conventions](#conventions)
 - [Development Workflow](#development-workflow)
@@ -33,7 +34,7 @@ This file covers the **framework**. The case protocol (how agents read and write
 
 ## Current State
 
-**Version 1.0.0** (see `VERSION`). The framework concepts, the case protocol, and the Claude Code runtime adapter are 1.0 (see [Roadmap and Future](#roadmap-and-future) for what 1.0 covers); changes from here follow the version number (see [Runtime](#runtime)). There is no code, build, lint, or test tooling, only Markdown. **No programming language will be used**: the framework is executed by agents and skills following Markdown instructions and reading/writing case files. There are three exceptions: the deploy script (`scripts/deploy.sh`), which copies files; the benchmark fixtures (`benchmarks/<benchmark>/fixture/`), small applications that benchmark cases run on (see [Benchmarks](#benchmarks)); and one `jq` command in the `close-case` skill, which folds a closed case's task files into `tasks.json` (mechanical, no decision). The framework therefore needs `jq` on the operator's machine; `/tulkas-init` checks for it and offers to install it. Keep framework knowledge in this file. Each context keeps a short guidance file (`contexts/<context>/CLAUDE.md`) plus its definition files (units, roles, contracts, and so on) next to it.
+**Version 1.0.0** (see `VERSION`). The framework concepts, the case protocol, and the Claude Code runtime adapter are 1.0 (see [Roadmap and Future](#roadmap-and-future) for what 1.0 covers); changes from here follow the version number (see [Runtime](#runtime)). There is no code, build, lint, or test tooling, only Markdown. **No programming language will be used**: the framework is executed by agents and skills following Markdown instructions and reading/writing case files. There are four exceptions: the deploy script (`scripts/deploy.sh`), which copies files; the benchmark fixtures (`benchmarks/<benchmark>/fixture/`), small applications that benchmark cases run on (see [Benchmarks](#benchmarks)); one `jq` command in the `close-case` skill, which folds a closed case's task files into `tasks.json` (mechanical, no decision); and the optional [web interface](#web-interface) (`bin/tulkas` and `ui/`), which shows cases and passes the operator's requests and answers to Claude Code, and takes no part in running them. The framework therefore needs `jq` on the operator's machine; `/tulkas-init` checks for it and offers to install it. Keep framework knowledge in this file. Each context keeps a short guidance file (`contexts/<context>/CLAUDE.md`) plus its definition files (units, roles, contracts, and so on) next to it.
 
 Context organizational maps are still drafts, and fixed workflow templates and dynamic extensions are not started; both come after 1.0 (see [Roadmap and Future](#roadmap-and-future)).
 
@@ -180,6 +181,8 @@ The local filesystem is the database, kept as inspectable folders. Layout (`docs
 CLAUDE.md                   # framework guidance (this file)
 VERSION                     # framework version
 scripts/deploy.sh           # deploys the framework and contexts to ~/.claude
+bin/tulkas                  # the tulkas command (optional web interface)
+ui/                         # the web interface: Ruby, in a Docker image
 benchmarks/
   README.md                 # how to run a benchmark and what is measured
   <benchmark>/              # request, operator script, expected result, baseline, and fixture
@@ -227,6 +230,15 @@ A context whose cases change the repository they run in declares a **case branch
 - Deciding which tasks are ready follows declared dependencies and task states only. It is performed by an agent following strict instructions, not by code, and each decision is recorded as an event so it can be audited.
 - Rule checks and acceptance-criteria checks are also performed by agents. Each result is recorded in the task's output; failed checks are also recorded as events, and passed ones are counted in the task's completion event.
 - Agents read only what a step needs: task outputs stay small, long results and documents live in their own files and are referenced by path, so the dispatcher's context does not grow with every task.
+
+### Web Interface
+
+`tulkas web` (`bin/tulkas`) starts an optional, local web page that shows the cases of every repository with a running Claude Code session: their tasks, activity, documents, and whatever waits for the operator. How to use and test it: `ui/README.md`.
+
+- **Optional.** The framework runs the same without it. Nothing in `.claude/` or `contexts/` may refer to it.
+- **Never writes a case file.** It reads the files the `case-protocol` skill defines. To start or answer a case it gives the operator's words to Claude Code, where the dispatcher records them as usual. When the protocol changes, `ui/lib/case.rb` follows it.
+- **Ruby in Docker.** The application is Ruby (Sinatra, Puma, ERB), with no Node and no build step for the page. It has no database: the case files are the data. The Bash launcher on the host finds the sessions, gives the container a copy of their case folders (never the repositories), and runs Claude Code as background sessions: Claude always runs on the host.
+- **Context-agnostic.** It shows any context's cases and knows none of them.
 
 ## Code Style & Patterns
 

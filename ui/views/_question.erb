@@ -1,0 +1,45 @@
+<% state, session = @case.conversation %>
+<section class="question">
+  <h2><%= question.id %>: <%= humanize(question.kind).downcase %></h2>
+  <p class="detail">
+    For <%= question.addressed_to %><% if question.task_id %>, from <a href="<%= task_path(@case, question.task_id) %>"><%= question.task_id %></a><% end %>.
+  </p>
+  <% hidden = %w[case_id addressed_to kind] %>
+  <% hidden << "options" if state == :ready && question.options.any? %>
+  <%== data(question.content.except(*hidden)) %>
+
+  <% if state == :ready %>
+    <form id="answer-<%= @case.id %>-<%= question.id.tr(" ", "-") %>" method="post" action="<%= case_path(@case) %>/answers">
+      <input type="hidden" name="question" value="<%= question.id %>">
+      <% if question.options.any? %>
+        <fieldset>
+          <legend>Your answer</legend>
+          <% question.options.each do |option, consequence| %>
+            <label class="option">
+              <input type="radio" name="option" value="<%= option %>">
+              <span><%= option %><% if consequence %><span class="detail"><%= consequence %></span><% end %></span>
+            </label>
+          <% end %>
+        </fieldset>
+      <% end %>
+      <label>
+        <%= question.options.any? ? "Details (optional with an option)" : "Your answer" %>
+        <textarea name="answer" rows="4" maxlength="<%= Tulkas::App::MAX_TEXT %>"></textarea>
+      </label>
+      <button data-turbo-submits-with="Sending…">Send answer</button>
+      <p class="detail">Claude Code continues this case in the background on this computer.</p>
+    </form>
+  <% else %>
+    <p class="next">
+      <% if state == :busy %>
+        Claude is working on this case. You can answer when it stops.
+      <% elsif state == :needs_permission %>
+        Claude needs a permission first. Open the session in a terminal<% if session.background %>: <code>claude attach <%= session.id %></code><% end %>.
+      <% elsif state == :in_terminal %>
+        This case is open in a terminal. Answer there, in the session “<%= session.name %>”.
+      <% else %>
+        The session that runs this case wasn't found. Answer in Claude Code, in the session that opened it.
+      <% end %>
+    </p>
+  <% end %>
+</section>

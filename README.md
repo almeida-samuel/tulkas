@@ -4,7 +4,7 @@
 
 The framework is **context-agnostic**: it knows nothing about businesses, stores, or teams. Whatever runs on it is a *context*. This README uses the **software-dev** context as its example: a small software team (product, engineering, quality) that takes a feature request, bug report, or refactor and turns it into a spec, a plan, reviewed code, and a pull request in your repository, with you approving what matters.
 
-**No programming language is used.** The framework runs on [Claude Code](https://code.claude.com) agents and skills that follow Markdown instructions and read and write JSON case files. (The only code here is the deploy script and the small application a [benchmark](benchmarks/README.md) case runs on.)
+**No programming language is used.** The framework runs on [Claude Code](https://code.claude.com) agents and skills that follow Markdown instructions and read and write JSON case files. (The only code here is the deploy script, the small applications [benchmark](benchmarks/README.md) cases run on, and an optional [web interface](ui/README.md) to follow and answer cases.)
 
 ## How It Works
 
@@ -93,6 +93,7 @@ Adding a context never requires changing the framework. This repository also hol
 CLAUDE.md                     # framework concepts and conventions (start here)
 VERSION                       # framework version
 scripts/deploy.sh             # deploys the framework and contexts to ~/.claude
+bin/tulkas, ui/               # optional: `tulkas web` shows and runs cases in the browser (see ui/README.md)
 benchmarks/                   # repeatable cases that measure the framework's cost (see benchmarks/README.md)
 .claude/
   agents/                     # one agent per role: spec + expected outputs (software-dev-*.md, ...)

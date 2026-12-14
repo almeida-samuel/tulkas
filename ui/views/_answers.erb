@@ -1,0 +1,7 @@
+<% if @case.answers.empty? %><p class="empty">No questions have been answered in this case.</p><% end %>
+<% @case.answers.reverse_each do |answer| %>
+  <section class="answer">
+    <h3><%= answer["id"] %>: <%= humanize(answer["kind"]).downcase %></h3>
+    <%== data(answer.slice("what", "why", "questions", "options_presented", "response", "answered_at", "scripted").compact) %>
+  </section>
+<% end %>

@@ -1,0 +1,10 @@
+<div class="path"><%= repository.location %></div>
+<ul class="sessions">
+  <% repository.sessions.each do |session| %>
+    <li>
+      <%== status_badge(session.status) %>
+      <span><%= session.name %><% if session.background %> <span class="detail">in the background, open with <code>claude attach <%= session.id %></code></span><% end %></span>
+    </li>
+  <% end %>
+  <% if repository.sessions.empty? %><li class="detail">No session running</li><% end %>
+</ul>

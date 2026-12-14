@@ -1,0 +1,95 @@
+require "json"
+require_relative "repository"
+
+module Tulkas
+  # Every repository being shown, and the Claude Code sessions running in them. `tulkas web` writes
+  # this folder on the host:
+  #
+  #   revision                    a number that grows with every change
+  #   sessions.json               the running sessions, as `claude agents --json` gives them
+  #   contexts                    the contexts deployed to ~/.claude, one per line
+  #   repositories/<name>/path    where the repository is on the host
+  #   repositories/<name>/context the context its cases use by default, if it sets one
+  #   repositories/<name>/files/  a copy of its case folders
+  #   repositories/<name>/openers/<case-id>.json  the session that opened a case, when it is known
+  class Workspace
+    Session = Data.define(:id, :session_id, :name, :status, :folder, :background) do
+      def busy? = status == "busy"
+
+      def needs_permission? = status == "needs-permission"
+    end
+
+    def initialize(root, home: nil)
+      @root = root
+      @home = home
+    end
+
+    def revision
+      read("revision")
+    end
+
+    # Repositories that need the operator first, then those with a session, then the rest.
+    def repositories
+      sessions = sessions_by_path
+      paths.map { |name, path| build(name, path, sessions) }.sort_by do |repository|
+        [repository.cases.any?(&:waiting?) ? 0 : 1, repository.sessions.any? ? 0 : 1, repository.name.downcase]
+      end
+    end
+
+    def find(name)
+      path = paths[name]
+      build(name, path, sessions_by_path) if path
+    end
+
+    def contexts
+      read("contexts").to_s.split("\n")
+    end
+
+    private
+
+    def build(name, path, sessions)
+      folder = "#{@root}/repositories/#{name}"
+      Repository.new("#{folder}/files", name:, location: shorten(path), sessions: sessions.fetch(path, []),
+        context: read("repositories/#{name}/context").to_s.strip, openers: "#{folder}/openers")
+    end
+
+    def paths
+      Dir.children("#{@root}/repositories").to_h { |name| [name, read("repositories/#{name}/path")] }.compact
+    end
+
+    # A session can run in a subfolder, so it belongs to the closest repository above it.
+    def sessions_by_path
+      known = paths.values
+      sessions.group_by do |session|
+        known.select { |path| "#{session.folder}/".start_with?("#{path}/") }.max_by(&:length)
+      end
+    end
+
+    def sessions
+      JSON.parse(read("sessions.json") || "[]").map do |session|
+        Session.new(id: session["id"], session_id: session["sessionId"], name: session["name"] || "Unnamed session",
+          status: session_status(session), folder: session["cwd"], background: session["kind"] == "background")
+      end
+    rescue JSON::ParserError
+      []
+    end
+
+    def session_status(session)
+      if session["waitingFor"] then "needs-permission"
+      elsif session["status"] == "busy" || session["state"] == "working" then "busy"
+      elsif session["state"] == "blocked" then "waiting-for-you"
+      else "idle"
+      end
+    end
+
+    def shorten(path)
+      @home && path.start_with?("#{@home}/") ? path.sub(@home, "~") : path
+    end
+
+    def read(name)
+      File.read("#{@root}/#{name}", encoding: "UTF-8").scrub
+    rescue SystemCallError
+      nil
+    end
+  end
+end

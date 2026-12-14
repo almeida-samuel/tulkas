@@ -1,0 +1,6 @@
+<% if @case.documents.empty? %><p class="empty">This case has no documents.</p><% end %>
+<ul class="rows">
+  <% @case.documents.each do |name| %>
+    <li><a class="row" href="<%= document_path(@case, name) %>"><span class="code"><%= name %></span></a></li>
+  <% end %>
+</ul>

@@ -1,0 +1,25 @@
+<% @title = "#{@task["id"]} · #{@case.title}" %>
+<nav class="trail"><a href="/">Repositories</a> / <a href="<%= repository_path(@repository) %>"><%= @repository.name %></a> / <a href="<%= case_path(@case) %>"><%= @case.title %></a></nav>
+<div class="heading">
+  <h1><%= @task["id"] %> <%= humanize(@task["role"]) %></h1>
+  <%== status_badge(@task["status"]) %>
+</div>
+<dl class="facts">
+  <div><dt>Type</dt><dd><%= humanize(@task["type"]) %></dd></div>
+  <div><dt>Attempt</dt><dd><%= @task["attempt"] || 1 %></dd></div>
+  <% if @task["contract"] %><div><dt>Contract</dt><dd><%= humanize(@task["contract"]) %></dd></div><% end %>
+  <% {"parent" => "Requested by", "resumes" => "Continues", "continued_by" => "Continued by"}.each do |field, label| %>
+    <% if @task[field] %><div><dt><%= label %></dt><dd><a href="<%= task_path(@case, @task[field]) %>"><%= @task[field] %></a></dd></div><% end %>
+  <% end %>
+</dl>
+<% {"input" => "Input", "response" => "Response", "result" => "Full result"}.each do |field, heading| %>
+  <% next if field == "result" && @task[field].nil? %>
+  <section>
+    <h2><%= heading %></h2>
+    <% if @task[field].nil? %>
+      <p class="empty"><%= field == "response" && !@case.closed? ? "Not written yet." : "Not recorded." %></p>
+    <% else %>
+      <%== data(@task[field]) %>
+    <% end %>
+  </section>
+<% end %>

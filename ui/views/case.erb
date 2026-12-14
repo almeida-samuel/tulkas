@@ -1,0 +1,39 @@
+<% @title = @case.title %>
+<nav class="trail"><a href="/">Repositories</a> / <a href="<%= repository_path(@repository) %>"><%= @repository.name %></a></nav>
+<div class="heading">
+  <h1><%= @case.title %></h1>
+  <%== status_badge(@case.status) %>
+</div>
+<dl class="facts">
+  <div><dt>Context</dt><dd><%= @case.context || "unknown" %></dd></div>
+  <div><dt>Opened</dt><dd><%= time(@case.opened_at) %></dd></div>
+  <div><dt>Last activity</dt><dd><%= ago(@case.last_activity_at) %></dd></div>
+  <% if @case.branch %><div><dt>Branch</dt><dd class="code"><%= @case.branch %></dd></div><% end %>
+  <% if @case.tokens.positive? %><div><dt>Tokens</dt><dd><%= number(@case.tokens) %></dd></div><% end %>
+</dl>
+
+<% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
+<% state, session = @case.conversation %>
+<% if state == :needs_permission && @case.questions.empty? %>
+  <p class="question">Claude needs a permission to go on. Open the session in a terminal<% if session.background %>: <code>claude attach <%= session.id %></code><% end %>.</p>
+<% end %>
+<% @case.questions.each do |question| %>
+  <%== erb :_question, layout: false, locals: {question:} %>
+<% end %>
+
+<% if @case.closed? %>
+  <section><h2>Closure</h2><%== data(@case.closure) %></section>
+<% end %>
+
+<section>
+  <h2>Request</h2>
+  <div class="document"><%== markdown(@case.request) %></div>
+</section>
+
+<nav class="tabs" aria-label="Case details">
+  <% counts = {"tasks" => @case.tasks.size, "activity" => @case.events.size, "answers" => @case.answers.size, "documents" => @case.documents.size} %>
+  <% counts.each do |view, count| %>
+    <a href="<%= case_path(@case, view) %>" data-turbo-action="replace"<%== ' aria-current="page"' if view == @view %>><%= humanize(view) %> <span class="count"><%= count %></span></a>
+  <% end %>
+</nav>
+<%== erb :"_#{@view}", layout: false %>

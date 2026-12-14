@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="turbo-refresh-method" content="morph">
+  <meta name="turbo-refresh-scroll" content="preserve">
+  <title><%= [@title, "Tulkas"].compact.join(" · ") %></title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/turbo.min.js"></script>
+  <script type="module" src="/forms.js"></script>
+</head>
+<body>
+  <turbo-stream-source id="live" src="/live.stream" data-turbo-permanent></turbo-stream-source>
+  <header class="bar">
+    <a class="brand" href="/">tulkas</a>
+  </header>
+  <main><%== yield %></main>
+</body>
+</html>

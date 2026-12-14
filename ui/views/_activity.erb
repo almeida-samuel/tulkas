@@ -1,0 +1,15 @@
+<ol class="events">
+  <% @case.events.reverse_each do |event| %>
+    <% details = event["data"].is_a?(Hash) ? event["data"] : {} %>
+    <li>
+      <time><%= event_time(event) %></time>
+      <div>
+        <strong><%= humanize(event["type"]) %></strong>
+        <% if event["task_id"] %><a class="code" href="<%= task_path(@case, event["task_id"]) %>"><%= event["task_id"] %></a><% end %>
+        <span class="detail"><%= event["actor"] %></span>
+        <% text = details["summary"] || details["reason"] || details["detail"] %>
+        <% if text.is_a?(String) %><p><%= text %></p><% end %>
+      </div>
+    </li>
+  <% end %>
+</ol>

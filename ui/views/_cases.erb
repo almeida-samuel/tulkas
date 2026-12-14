@@ -1,0 +1,13 @@
+<ul class="rows">
+  <% cases.each do |item| %>
+    <li>
+      <a class="row" href="<%= case_path(item) %>">
+        <span class="row-main">
+          <strong><%= item.title %></strong>
+          <span class="detail"><%= [item.context, plural(item.tasks.size, "task"), "last activity #{ago(item.last_activity_at)}"].compact.join(" · ") %></span>
+        </span>
+        <%== status_badge(item.status) %>
+      </a>
+    </li>
+  <% end %>
+</ul>

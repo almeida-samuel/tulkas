@@ -1,0 +1,77 @@
+# Tulkas Web Interface
+
+An optional local page that shows the cases of every repository you are working in, as they run, and starts and answers them. Claude Code runs on this computer; only the page runs in Docker.
+
+## Use
+
+It needs Docker, `jq`, and `rsync` (macOS includes `rsync`). Put the command on your `PATH` once, from this repository:
+
+```bash
+ln -s "$PWD/bin/tulkas" ~/.local/bin/tulkas
+```
+
+Then, from any folder:
+
+```bash
+tulkas web                      # every repository with a running Claude Code session
+tulkas web ~/code/shop          # and this one, even without a session
+tulkas web --port 8080
+```
+
+Open the address the terminal shows, with its key. The browser remembers the key, so after the first time `http://localhost:4747` is enough.
+
+The terminal also shows the repositories, and the latest activity until you press Ctrl+C. Without `--port` it uses 4747, or the next free port. The first start builds the image, and so does the first start after `ui/` changes.
+
+- **Which repositories.** Those of the sessions `claude agents --json` lists with a running process, checked every 3 seconds, plus the one you are in if it has cases. A repository stays listed until you stop the command, even if its session ends.
+- **Refresh.** Pages refresh on their own within a few seconds of a change.
+- **Closed cases.** One whose worktree was removed appears only when its branch is checked out or merged.
+
+## Starting and Answering Cases
+
+- **Start.** A repository's page has a form for a new case. It runs `/run-case` with your text in a background session. The contexts must be deployed (`scripts/deploy.sh`).
+- **Answer.** A case that waits for you has a form with the options it offers. The answer continues the conversation that opened the case, in the background, even if its terminal was closed long ago. To close a case, say so in the answer.
+- **When there is no form.** A case takes an answer from one place at a time. If it is open in a terminal, answer there. If Claude is working, wait until it stops.
+- **Permissions.** Sessions use your normal permission settings. When one needs an approval, the page shows the command that opens it: `claude attach <id>`.
+- **They outlive the page.** Background sessions keep running after Ctrl+C. `claude agents` lists them, and `claude stop <id>` stops one.
+- **New repositories.** Claude Code refuses to run in a folder you haven't trusted. Run `claude` there once first.
+
+## How It Works
+
+The container can't see the host's sessions or run Claude Code, and Docker can't add a folder to a running container. So `bin/tulkas` stays on the host and, every second:
+
+1. copies the case folders (nothing else) of each repository to `~/.cache/tulkas/`, which is all the container can read;
+2. carries out the requests the page left as files: start a case, or answer one.
+
+The copy is deleted when the command stops. `lib/workspace.rb` describes its layout. The session that opened a case is the one whose transcript, in `~/.claude/projects/`, wrote the case's `request.md`. Claude Code doesn't promise that format; if it changes, cases still show but can't be answered from the page.
+
+## Safety
+
+The page can start Claude Code on this computer, so:
+
+- It opens only with the key, kept in `~/.cache/tulkas/key`. Delete that file to get a new one.
+- The port is published to this computer only, and forms sent from other sites are refused.
+- The container sees only the copied case files, read-only. It can ask for nothing but the two requests above, in a repository listed on the page. Your text reaches Claude as the request or the answer, never as a command-line option.
+- Text from case files is always escaped.
+
+## Code
+
+| File | Does |
+|---|---|
+| `../bin/tulkas` | The command: finds the sessions, copies their cases, runs Claude Code, and runs the container |
+| `server.rb` | Starts the web server and the terminal screen |
+| `lib/workspace.rb` | The repositories and their sessions |
+| `lib/repository.rb` | Finds one repository's cases, in the checkout and in worktrees |
+| `lib/case.rb` | Reads one case, in the current and the pre-1.0 format |
+| `lib/live_updates.rb` | Watches for changes and tells open pages to refresh |
+| `lib/status_screen.rb` | The terminal screen |
+| `lib/access.rb` | Lets in only browsers that have the key |
+| `lib/host_requests.rb` | Asks the host to start or answer a case |
+| `lib/app.rb`, `lib/helpers.rb`, `views/`, `public/` | The pages |
+
+`public/turbo.min.js` is [Turbo](https://turbo.hotwired.dev) 8.0.23 (MIT license), copied as published.
+
+Run the tests, from this repository:
+
+```bash
+docker build --tag tulkas-test ui && docker run --rm tulkas-test ruby test/web_test.rb
+```

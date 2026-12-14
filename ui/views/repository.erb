@@ -1,0 +1,33 @@
+<% @title = @repository.name %>
+<nav class="trail"><a href="/">Repositories</a></nav>
+<h1><%= @repository.name %></h1>
+<%== erb :_sessions, layout: false, locals: {repository: @repository} %>
+<% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
+<% contexts = settings.workspace.contexts %>
+<section>
+  <h2>New case</h2>
+  <% if contexts.empty? %>
+    <p class="empty">Tulkas isn't deployed on this computer, so cases can't start here. Run <code>scripts/deploy.sh</code> in the Tulkas repository.</p>
+  <% else %>
+    <form id="new-case-<%= @repository.name %>" method="post" action="<%= repository_path(@repository) %>/cases">
+      <% if @repository.context.empty? %>
+        <label>Context
+          <select name="context"><% contexts.each do |context| %><option><%= context %></option><% end %></select>
+        </label>
+      <% end %>
+      <label>What do you need?
+        <textarea name="request" rows="4" required maxlength="<%= Tulkas::App::MAX_TEXT %>"><%= params[:request] if @error %></textarea>
+      </label>
+      <button data-turbo-submits-with="Starting…">Start case</button>
+      <p class="detail">Claude Code runs it in the background on this computer. The case appears here once it is open.</p>
+    </form>
+  <% end %>
+</section>
+<% if @repository.cases.empty? %><p class="empty">This repository has no cases yet.</p><% end %>
+<% {"Open" => @repository.open_cases, "Closed" => @repository.closed_cases}.each do |heading, cases| %>
+  <% next if cases.empty? %>
+  <section>
+    <h2><%= heading %> <span class="count"><%= cases.size %></span></h2>
+    <%== erb :_cases, layout: false, locals: {cases:} %>
+  </section>
+<% end %>
