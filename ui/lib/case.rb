@@ -146,8 +146,13 @@ module Tulkas
       0
     end
 
+    # Sending an answer stops the session, so it waits for an agent that still runs.
     def conversation
-      @conversation ||= repository.conversation(id)
+      @conversation ||= begin
+        state, session = repository.conversation(id)
+        state = :busy if state == :ready && session&.unfinished && tasks.any? { |task| task["status"] == "running" }
+        [state, session]
+      end
     end
 
     # Everything waiting for the operator's answer.

@@ -292,6 +292,10 @@ class WebTest < Minitest::Test
     {
       {status: "idle", state: "blocked"} => true,
       {status: "busy", state: "working"} => false,
+      {status: "busy", state: "running"} => false,
+      {status: "busy", state: "done"} => true,
+      {status: "busy", state: "blocked"} => true,
+      {status: "busy", kind: "interactive"} => false,
       {status: "idle", state: "blocked", waitingFor: "permission"} => false,
       {status: "idle", kind: "interactive"} => true
     }.each do |values, sendable|
@@ -299,7 +303,18 @@ class WebTest < Minitest::Test
       get "/shop/cases/#{ID}"
       assert_includes last_response.body, "Send answer", values.inspect
       assert_equal sendable, last_response.body.include?("data-sendable"), values.inspect
-      assert_equal values[:kind] == "interactive", last_response.body.include?("end_terminal"), values.inspect
+      assert_equal sendable && values[:kind] == "interactive", last_response.body.include?("end_terminal"), values.inspect
+    end
+  end
+
+  def test_an_answer_waits_for_an_agent_that_still_runs
+    ask
+    write "tasks.json", JSON.parse(File.read(File.join(@root, "docs/tulkas/cases/#{ID}/tasks.json"))) + [{id: "T003", role: "maker", type: "work", status: "running"}]
+    opened_by "s1"
+    {{status: "busy", state: "blocked"} => false, {status: "idle", state: "blocked"} => true}.each do |values, sendable|
+      session(**values)
+      get "/shop/cases/#{ID}"
+      assert_equal sendable, last_response.body.include?("data-sendable"), values.inspect
     end
   end
 

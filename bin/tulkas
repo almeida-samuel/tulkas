@@ -231,6 +231,14 @@ end_terminal() {
   return 1
 }
 
+# Whether an agent is running a task of the case.
+has_running_task() {
+  local path="$1" case_id="$2" file
+  file="$path/.tulkas/worktrees/$case_id/docs/tulkas/cases/$case_id/tasks.json"
+  [ -f "$file" ] || file="$path/docs/tulkas/cases/$case_id/tasks.json"
+  jq -e '(if type == "object" then .tasks else . end) | any(.[]?; .status == "running")' "$file" >/dev/null 2>&1
+}
+
 # Continues the conversation that opened the case. A session can take the answer only while it is
 # not working, and only after its process stops: otherwise Claude Code answers in a copy.
 answer_case() {
@@ -253,7 +261,9 @@ answer_case() {
   live="$(session_now)" && [ -n "$live" ] || { MESSAGE="Claude Code's sessions could not be read."; return 1; }
   if jq -e '.waitingFor' <<< "$live" >/dev/null; then
     MESSAGE="Claude is waiting for an answer or a permission in a terminal. Answer there."; return 1
-  elif jq -e '.status == "busy" or .state == "working"' <<< "$live" >/dev/null; then
+  elif jq -e '.state == "working" or .state == "running" or (.status == "busy" and (.kind != "background" or (.state != "done" and .state != "blocked")))' <<< "$live" >/dev/null ||
+    # Its turn is over, but a shell it left behind keeps it busy. An agent still at work must finish.
+    { jq -e '.status == "busy"' <<< "$live" >/dev/null && has_running_task "$(cat "$repository/path")" "$case_id"; }; then
     MESSAGE="Claude is still working on this case. Try again when it stops."; return 1
   fi
   if jq -e '.pid and .kind != "background"' <<< "$live" >/dev/null; then

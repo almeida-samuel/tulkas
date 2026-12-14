@@ -15,7 +15,9 @@ module Tulkas
   #   repositories/<name>/files/  a copy of its case folders
   #   repositories/<name>/openers/<case-id>.json  the session that opened a case, when it is known
   class Workspace
-    Session = Data.define(:id, :session_id, :name, :status, :folder, :background) do
+    # `unfinished` is a session whose turn is over while something it started still runs: usually a
+    # forgotten shell, but it can be another agent.
+    Session = Data.define(:id, :session_id, :name, :status, :folder, :background, :unfinished) do
       def busy? = status == "busy"
 
       def needs_permission? = status == "needs-permission"
@@ -74,15 +76,22 @@ module Tulkas
     def sessions
       JSON.parse(read("sessions.json") || "[]").map do |session|
         Session.new(id: session["id"], session_id: session["sessionId"], name: session["name"] || "Unnamed session",
-          status: session_status(session), folder: session["cwd"], background: session["kind"] == "background")
+          status: session_status(session), folder: session["cwd"], background: session["kind"] == "background",
+          unfinished: session["status"] == "busy" && turn_over?(session))
       end
     rescue JSON::ParserError
       []
     end
 
+    # A background session stays "busy" while any shell it left behind runs. Its state says whether
+    # Claude itself stopped.
+    def turn_over?(session)
+      session["kind"] == "background" && %w[done blocked].include?(session["state"])
+    end
+
     def session_status(session)
       if session["waitingFor"] then "needs-permission"
-      elsif session["status"] == "busy" || session["state"] == "working" then "busy"
+      elsif (session["status"] == "busy" && !turn_over?(session)) || %w[working running].include?(session["state"]) then "busy"
       elsif session["state"] == "blocked" then "waiting-for-you"
       else "idle"
       end
