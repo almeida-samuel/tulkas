@@ -7,8 +7,8 @@ module Tulkas
     QUIET_EVENTS = %w[check task-ready task-created state-changed output-accepted].freeze
     ENTER, LEAVE = "\e[?1049h\e[?25l", "\e[?25h\e[?1049l"
 
-    def initialize(workspace, version:, url:, output: $stdout)
-      @workspace, @version, @url, @output = workspace, version, url, output
+    def initialize(workspace, version:, url:, other_urls: [], output: $stdout)
+      @workspace, @version, @url, @other_urls, @output = workspace, version, url, other_urls, output
       @lock = Mutex.new
     end
 
@@ -61,6 +61,7 @@ module Tulkas
         field("Status", "online", columns, "32"),
         field("Version", @version, columns),
         field("Web Interface", @url, columns, "1"),
+        *@other_urls.map { |url| field("Through a tunnel", url, columns) },
         "",
         "Repositories",
         "-" * 12,

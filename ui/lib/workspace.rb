@@ -1,5 +1,6 @@
 require "json"
 require_relative "repository"
+require_relative "team"
 
 module Tulkas
   # Every repository being shown, and the Claude Code sessions running in them. `tulkas web` writes
@@ -8,6 +9,7 @@ module Tulkas
   #   revision                    a number that grows with every change
   #   sessions.json               the running sessions, as `claude agents --json` gives them
   #   contexts                    the contexts deployed to ~/.claude, one per line
+  #   teams/<context>/            each deployed context's role files and organization.md
   #   repositories/<name>/path    where the repository is on the host
   #   repositories/<name>/context the context its cases use by default, if it sets one
   #   repositories/<name>/files/  a copy of its case folders
@@ -43,6 +45,10 @@ module Tulkas
 
     def contexts
       read("contexts").to_s.split("\n")
+    end
+
+    def team(context)
+      Team.read("#{@root}/teams/#{context}", context) if contexts.include?(context)
     end
 
     private

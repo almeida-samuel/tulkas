@@ -16,8 +16,9 @@ module Tulkas
       send_request(action: "start", repository: repository.name, context:, text:)
     end
 
-    def answer_case(item, text:)
-      send_request(action: "answer", repository: item.repository.name, case: item.id, text:)
+    # With end_terminal, a terminal session that has the case open is ended first.
+    def answer_case(item, text:, end_terminal: false)
+      send_request(action: "answer", repository: item.repository.name, case: item.id, text:, end_terminal:)
     end
 
     private

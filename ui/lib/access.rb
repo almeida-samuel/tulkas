@@ -7,7 +7,7 @@ module Tulkas
   class Access
     COOKIE = "tulkas_key"
     YEAR = 365 * 24 * 60 * 60
-    PUBLIC_FILES = %w[/style.css /icon.svg].freeze
+    PUBLIC_FILES = %w[/style.css /archivo.woff2 /favicon.png /logo.png].freeze
 
     def initialize(app, key:)
       raise ArgumentError, "the access key is missing" if key.to_s.empty?
@@ -36,7 +36,7 @@ module Tulkas
 
     def sign_in(request)
       response = redirect(request.path)
-      Rack::Utils.set_cookie_header!(response[1], COOKIE, {value: @key, path: "/", httponly: true, same_site: :strict, max_age: YEAR})
+      Rack::Utils.set_cookie_header!(response[1], COOKIE, {value: @key, path: "/", httponly: true, same_site: :strict, secure: request.ssl?, max_age: YEAR})
       response
     end
 

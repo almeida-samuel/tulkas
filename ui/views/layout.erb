@@ -7,16 +7,23 @@
   <meta name="turbo-refresh-method" content="morph">
   <meta name="turbo-refresh-scroll" content="preserve">
   <title><%= [@title, "Tulkas"].compact.join(" · ") %></title>
-  <link rel="icon" href="/icon.svg">
+  <meta name="apple-mobile-web-app-title" content="Tulkas">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/turbo.min.js"></script>
-  <script type="module" src="/forms.js"></script>
+  <script type="module" src="/page.js"></script>
 </head>
-<body>
+<body<%== ' class="home"' if request.path == "/" %>>
   <turbo-stream-source id="live" src="/live.stream" data-turbo-permanent></turbo-stream-source>
-  <header class="bar">
-    <a class="brand" href="/">tulkas</a>
-  </header>
+  <%== erb :_menu, layout: false %>
   <main><%== yield %></main>
+  <nav class="bottom-bar" aria-label="Main">
+    <% place = {"/-/new" => :new, "/-/cases" => :new, "/-/how-it-works" => :how}.fetch(request.path, :cases) %>
+    <a href="/"<%== current(place == :cases) %>>Cases</a>
+    <a href="/-/new"<%== current(place == :new) %>>New case</a>
+    <a href="/-/how-it-works"<%== current(place == :how) %>>How it works</a>
+  </nav>
 </body>
 </html>

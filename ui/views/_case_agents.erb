@@ -1,0 +1,8 @@
+<section class="case-agents">
+  <h2>Agents on this case</h2>
+  <% if @tree %>
+    <%== erb :_agents, layout: false, locals: {tree: @tree} %>
+  <% else %>
+    <p class="empty">The agents of this case's context aren't deployed on this computer, so their tree can't be shown..</p>
+  <% end %>
+</section>

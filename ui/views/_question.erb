@@ -1,45 +1,67 @@
 <% state, session = @case.conversation %>
-<section class="question">
-  <h2><%= question.id %>: <%= humanize(question.kind).downcase %></h2>
-  <p class="detail">
-    For <%= question.addressed_to %><% if question.task_id %>, from <a href="<%= task_path(@case, question.task_id) %>"><%= question.task_id %></a><% end %>.
-  </p>
-  <% hidden = %w[case_id addressed_to kind] %>
-  <% hidden << "options" if state == :ready && question.options.any? %>
-  <%== data(question.content.except(*hidden)) %>
+<% content = question.content %>
+<% unsent = @error && params[:question] == question.id %>
+<% parts = question.parts %>
+<% form = "answer-#{@case.id}-#{question.id.tr(" ", "-")}" %>
+<% sendable = %i[ready in_terminal unknown].include?(state) %>
+<section class="question"<%== " data-sendable" if sendable %>>
+  <header>
+    <h2><%= ask(question.kind) %></h2>
+    <p>
+      <% source = @case.source_of(question) %>
+      <%= question.id %><% if source %>, from <a href="<%= task_path(@case, source["id"]) %>"><%= role_name(source["role"]) %></a><% end %><% unless question.addressed_to == "operator" %>, for the <%= role_name(question.addressed_to) %><% end %>
+    </p>
+  </header>
+  <div class="question-body">
+    <% %w[what summary why].each do |field| %>
+      <% if content[field].is_a?(String) %><p class="text<%= " why" if field == "why" %>"><%= content[field] %></p><% end %>
+    <% end %>
+    <% hidden = %w[case_id addressed_to kind type blocking_task] + %w[what summary why].select { |field| content[field].is_a?(String) } %>
+    <% hidden += %w[options questions decisions].select { |field| Array(content[field]).grep(Hash).any? || field == "options" } if parts.any? %>
+    <% rest = content.except(*hidden) %>
+    <% if rest.any? %><%== data(rest) %><% end %>
 
-  <% if state == :ready %>
-    <form id="answer-<%= @case.id %>-<%= question.id.tr(" ", "-") %>" method="post" action="<%= case_path(@case) %>/answers">
+    <% # Outside the form, so it stays current while a form with unsent text is left as it is. %>
+    <% if state != :ready %>
+      <p class="next">
+        <% if state == :busy %>
+          Claude is working on this case. You can write your answer now and send it when Claude stops.
+        <% elsif state == :needs_permission && session.background %>
+          Claude needs a permission first. Open the session in a terminal: <code>claude attach <%= session.id %></code>.
+        <% elsif state == :needs_permission %>
+          Claude is waiting for an answer or a permission in a terminal. Answer there, in the session “<%= session.name %>”.
+        <% elsif state == :in_terminal %>
+          This case is open in a terminal, in the session “<%= session.name %>”. Sending an answer here ends that terminal session and continues its conversation in the background.
+        <% else %>
+          The conversation that opened this case wasn't found. Sending an answer starts a new one, which continues from the case files.
+        <% end %>
+      </p>
+    <% end %>
+    <% if state == :in_terminal %><input type="hidden" form="<%= form %>" name="end_terminal" value="1"><% end %>
+    <form class="answer-form" id="<%= form %>" method="post" action="<%= case_path(@case) %>/answers"<%== " data-unsent" if unsent %>>
       <input type="hidden" name="question" value="<%= question.id %>">
-      <% if question.options.any? %>
-        <fieldset>
-          <legend>Your answer</legend>
-          <% question.options.each do |option, consequence| %>
-            <label class="option">
-              <input type="radio" name="option" value="<%= option %>">
-              <span><%= option %><% if consequence %><span class="detail"><%= consequence %></span><% end %></span>
-            </label>
-          <% end %>
+      <% parts.each_with_index do |part, index| %>
+        <fieldset<%== " data-question" if part.text || parts.one? %>>
+          <legend><%= part.text || (parts.one? ? "Your answer" : "Answer everything at once") %><% if part.multiple %> <span class="detail">Choose all that apply</span><% end %></legend>
+          <div class="options">
+            <% part.options.each do |option| %>
+              <label class="option">
+                <input type="<%= part.multiple ? "checkbox" : "radio" %>" name="choice-<%= index %>[]" value="<%= option.text %>"<%== " checked" if unsent && Array(params["choice-#{index}"]).include?(option.text) %>>
+                <span><b><%= option.text %></b><% if option.recommended %> <em>Recommended</em><% end %><% if option.consequence %><span class="detail"><%= option.consequence %></span><% end %></span>
+              </label>
+            <% end %>
+          </div>
         </fieldset>
       <% end %>
       <label>
-        <%= question.options.any? ? "Details (optional with an option)" : "Your answer" %>
-        <textarea name="answer" rows="4" maxlength="<%= Tulkas::App::MAX_TEXT %>"></textarea>
+        <%= parts.any? ? "Or answer in your own words" : "Your answer" %>
+        <% if parts.any? %><span class="detail">Add details to your choices, or skip them and write what you want.</span><% end %>
+        <textarea name="answer" rows="4" maxlength="<%= Tulkas::App::MAX_TEXT %>"><%= params[:answer] if unsent %></textarea>
       </label>
-      <button data-turbo-submits-with="Sending…">Send answer</button>
-      <p class="detail">Claude Code continues this case in the background on this computer.</p>
+      <div class="actions">
+        <button data-turbo-submits-with="Sending…"<%== " disabled" unless sendable %>>Send answer</button>
+        <span class="detail" role="status"></span>
+      </div>
     </form>
-  <% else %>
-    <p class="next">
-      <% if state == :busy %>
-        Claude is working on this case. You can answer when it stops.
-      <% elsif state == :needs_permission %>
-        Claude needs a permission first. Open the session in a terminal<% if session.background %>: <code>claude attach <%= session.id %></code><% end %>.
-      <% elsif state == :in_terminal %>
-        This case is open in a terminal. Answer there, in the session “<%= session.name %>”.
-      <% else %>
-        The session that runs this case wasn't found. Answer in Claude Code, in the session that opened it.
-      <% end %>
-    </p>
-  <% end %>
+  </div>
 </section>

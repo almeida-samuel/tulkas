@@ -8,16 +8,32 @@ module Tulkas
     UNFINISHED = %w[pending ready running waiting awaiting-human escalated].freeze
     DOCUMENT_FOLDERS = %w[artifacts documents].freeze
 
+    Option = Data.define(:text, :consequence, :recommended)
+    # One thing to decide. Its text is nil when it is the whole question.
+    Part = Data.define(:text, :options, :multiple)
+
     Question = Data.define(:id, :task_id, :addressed_to, :kind, :content) do
-      # The choices on offer, as [choice, consequence], or none when the answer is free text.
-      def options
-        options = content["options"]
-        return [] unless options.is_a?(Array)
+      # What can be answered by choosing, or nothing when the answer is free text. A request can list
+      # several questions; older ones sometimes call them decisions.
+      def parts
+        whole = Part.new(text: nil, options: choices(content), multiple: false)
+        several = %w[questions decisions].flat_map { |field| Array(content[field]).grep(Hash) }.map do |part|
+          Part.new(text: part["question"].to_s, options: choices(part), multiple: part["multiple"] == true)
+        end
+        [whole, *several].select { |part| part.options.any? }
+      end
+
+      private
+
+      def choices(source)
+        options = source["options"].is_a?(Array) ? source["options"] : []
         options.filter_map do |option|
-          case option
-          when String then [option, nil]
-          when Hash then [option["option"].to_s, option["consequence"]] if option["option"]
-          end
+          option = {"option" => option} if option.is_a?(String)
+          next unless option.is_a?(Hash) && option["option"]
+          text = option["option"].to_s
+          # A recommendation names an option, or only its letter.
+          recommended = source["recommended"].to_s
+          Option.new(text:, consequence: option["consequence"], recommended: !recommended.empty? && text.match?(/\A#{Regexp.escape(recommended)}(?!\w)/))
         end
       end
     end
@@ -138,6 +154,24 @@ module Tulkas
     def questions
       return [] if closed?
       @questions ||= human_requests + [unanswered_case_response].compact
+    end
+
+    # The task that raised a question.
+    def source_of(question)
+      task = tasks.find { |item| item["id"] == question.task_id }
+      (tasks.find { |item| item["id"] == task["parent"] } if task && task["type"] == "human") || task
+    end
+
+    # The roles whose questions are waiting.
+    def asked_by
+      @asked_by ||= questions.filter_map { |question| source_of(question)&.fetch("role", nil) }
+    end
+
+    # What a task did, in the words of the agent that did it.
+    def task_summary(task)
+      response = task(task["id"])["response"]
+      summary = response["summary"] if response.is_a?(Hash)
+      summary if summary.is_a?(String)
     end
 
     def answers

@@ -1,39 +1,62 @@
 <% @title = @case.title %>
-<nav class="trail"><a href="/">Repositories</a> / <a href="<%= repository_path(@repository) %>"><%= @repository.name %></a></nav>
-<div class="heading">
-  <h1><%= @case.title %></h1>
-  <%== status_badge(@case.status) %>
-</div>
-<dl class="facts">
-  <div><dt>Context</dt><dd><%= @case.context || "unknown" %></dd></div>
-  <div><dt>Opened</dt><dd><%= time(@case.opened_at) %></dd></div>
-  <div><dt>Last activity</dt><dd><%= ago(@case.last_activity_at) %></dd></div>
-  <% if @case.branch %><div><dt>Branch</dt><dd class="code"><%= @case.branch %></dd></div><% end %>
-  <% if @case.tokens.positive? %><div><dt>Tokens</dt><dd><%= number(@case.tokens) %></dd></div><% end %>
-</dl>
-
+<% asked = @case.questions.any? %>
+<a class="back" href="/">All cases</a>
+<h1><%= @case.title %></h1>
+<p class="facts">
+  <a href="<%= repository_path(@repository) %>"><%= @repository.name %></a>
+  <% if @case.context %><span><%= @case.context %></span><% end %>
+  <span>Opened <%= time(@case.opened_at) %></span>
+</p>
 <% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
-<% state, session = @case.conversation %>
-<% if state == :needs_permission && @case.questions.empty? %>
-  <p class="question">Claude needs a permission to go on. Open the session in a terminal<% if session.background %>: <code>claude attach <%= session.id %></code><% end %>.</p>
-<% end %>
-<% @case.questions.each do |question| %>
-  <%== erb :_question, layout: false, locals: {question:} %>
-<% end %>
 
-<% if @case.closed? %>
-  <section><h2>Closure</h2><%== data(@case.closure) %></section>
-<% end %>
+<div class="case" data-show="<%= @section %>">
+  <nav class="switch" aria-label="Case view">
+    <% @sections.each do |section| %>
+      <a href="<%= case_path(@case, show: section) %>" data-turbo-action="replace"<%== current(section == @section) %>><%= humanize(section) %></a>
+    <% end %>
+  </nav>
 
-<section>
-  <h2>Request</h2>
-  <div class="document"><%== markdown(@case.request) %></div>
-</section>
-
-<nav class="tabs" aria-label="Case details">
-  <% counts = {"tasks" => @case.tasks.size, "activity" => @case.events.size, "answers" => @case.answers.size, "documents" => @case.documents.size} %>
-  <% counts.each do |view, count| %>
-    <a href="<%= case_path(@case, view) %>" data-turbo-action="replace"<%== ' aria-current="page"' if view == @view %>><%= humanize(view) %> <span class="count"><%= count %></span></a>
+  <% unless asked %>
+    <section class="panel">
+      <h2><%= headline(@case, @tree ? @tree.working : []) %></h2>
+      <% state, session = @case.conversation %>
+      <% if state == :needs_permission %>
+        <p>Claude needs a permission to go on. Open the session in a terminal<% if session.background %>: <code>claude attach <%= session.id %></code><% end %>.</p>
+      <% elsif !@case.closed? %>
+        <p>Nothing needs you right now. Last activity <%= ago(@case.last_activity_at) %>.</p>
+      <% end %>
+    </section>
   <% end %>
-</nav>
-<%== erb :"_#{@view}", layout: false %>
+
+  <% agents = erb(:_case_agents, layout: false) %>
+  <%== agents unless asked %>
+
+  <div class="columns">
+    <div class="column">
+      <% if asked %>
+        <div class="questions">
+          <% @case.questions.each do |question| %><%== erb :_question, layout: false, locals: {question:} %><% end %>
+        </div>
+      <% end %>
+      <section class="details">
+        <nav class="tabs" aria-label="Case details">
+          <% counts = {"tasks" => @case.tasks.size, "activity" => @case.events.size, "answers" => @case.answers.size, "documents" => @case.documents.size} %>
+          <% counts.each do |view, count| %>
+            <a href="<%= case_path(@case, view:) %>" data-turbo-action="replace"<%== current(view == @view) %>><%= humanize(view) %> <span class="count"><%= count %></span></a>
+          <% end %>
+        </nav>
+        <%== erb :"_#{@view}", layout: false %>
+      </section>
+    </div>
+    <div class="column side">
+      <%== agents if asked %>
+      <section class="details">
+        <h2>You asked for</h2>
+        <div class="request" tabindex="0" role="region" aria-label="Your request"><%== markdown(@case.request) %></div>
+        <% if @case.branch %><h2>Branch</h2><p class="code"><%= @case.branch %></p><% end %>
+        <% if @case.tokens.positive? %><h2>Tokens</h2><p><%= number(@case.tokens) %></p><% end %>
+        <% if @case.closed? && @case.closure.any? %><h2>Closure</h2><%== data(@case.closure) %><% end %>
+      </section>
+    </div>
+  </div>
+</div>

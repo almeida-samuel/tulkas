@@ -1,0 +1,26 @@
+<% @title = "New case" %>
+<div class="narrow">
+  <h1>New case</h1>
+  <% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
+  <% if settings.workspace.contexts.empty? %>
+    <p class="empty">Tulkas isn't deployed on this computer, so cases can't start here. Run <code>scripts/deploy.sh</code> in the Tulkas repository.</p>
+  <% elsif repositories.empty? %>
+    <p class="empty">No Claude Code session is running. Start one in a repository, and you can open a case in it here.</p>
+  <% else %>
+    <form id="new-case" method="post" action="/-/cases"<%== " data-unsent" if @error %>>
+      <label>Repository
+        <select name="place">
+          <% chosen = params[:place] || places.map(&:first).find { |value| value.split.first == params[:repository] } %>
+          <% places.each do |value, label| %><option value="<%= value %>"<%== " selected" if value == chosen %>><%= label %></option><% end %>
+        </select>
+      </label>
+      <label>What do you need?
+        <textarea name="request" rows="7" required maxlength="<%= Tulkas::App::MAX_TEXT %>"><%= params[:request] if @error %></textarea>
+      </label>
+      <div class="actions">
+        <button data-turbo-submits-with="Starting…">Start case</button>
+        <span class="detail">Claude Code runs it in the background on this computer.</span>
+      </div>
+    </form>
+  <% end %>
+</div>

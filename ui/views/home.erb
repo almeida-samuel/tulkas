@@ -1,0 +1,11 @@
+<h1>Repositories</h1>
+<% if repositories.empty? %>
+  <p class="empty">No Claude Code session is running. Start one in a repository and it will appear here.</p>
+<% end %>
+<% repositories.each do |repository| %>
+  <section class="panel">
+    <h2><a href="<%= repository_path(repository) %>"><%= repository.name %></a></h2>
+    <%== erb :_sessions, layout: false, locals: {repository:} %>
+    <p class="detail"><%= plural(repository.open_cases.size, "open case") %>, <%= repository.closed_cases.size %> closed</p>
+  </section>
+<% end %>

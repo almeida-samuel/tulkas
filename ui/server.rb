@@ -36,7 +36,8 @@ server.run
 screen = Tulkas::StatusScreen.new(
   workspace,
   version: ENV.fetch("TULKAS_VERSION", "dev"),
-  url: "http://127.0.0.1:#{ENV.fetch("TULKAS_PORT", CONTAINER_PORT)}/?key=#{key}"
+  url: "http://127.0.0.1:#{ENV.fetch("TULKAS_PORT", CONTAINER_PORT)}/?key=#{key}",
+  other_urls: Tulkas::App::ALLOWED_HOSTS.map { |host| "https://#{host}/?key=#{key}" }
 )
 screen.open
 updates.on_change { screen.refresh }

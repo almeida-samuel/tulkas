@@ -1,0 +1,31 @@
+<nav class="menu" aria-label="Cases">
+  <% groups = menu %>
+  <% waiting = groups.fetch("Waiting for you", []).size %>
+  <a class="brand" href="/"><img src="/logo-large.jpg" alt="Tulkas" width="720" height="720"></a>
+  <p class="menu-waiting"><%= waiting.positive? ? "#{waiting} waiting for you" : "Nothing waiting" %></p>
+  <a class="menu-new" href="/-/new">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>
+    New case
+  </a>
+  <div class="menu-cases">
+    <% if groups.empty? %><p>No cases yet.</p><% end %>
+    <% groups.each do |name, items| %>
+      <details id="menu-<%= name.downcase.tr(" ", "-") %>"<%== " open" unless name == "Closed" %>>
+        <summary><span><%= name %></span><span><%= items.size %></span></summary>
+        <% items.each do |item| %>
+          <a class="menu-case" href="<%= case_path(item) %>"<%== current(@case && @case.id == item.id && @case.repository.name == item.repository.name) %>>
+            <span><strong><%= item.title %></strong><small><%= item.repository.name %> · <%= ago(item.last_activity_at) %></small></span>
+            <% if item.waiting? %>
+              <% count = item.questions.sum { |question| [question.parts.count(&:text), 1].max } %>
+              <span class="badge" role="img" aria-label="<%= plural(count, "question") %>"><%= count %></span>
+            <% end %>
+          </a>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+  <a class="menu-how" href="/-/how-it-works"<%== current(request.path == "/-/how-it-works") %>>
+    <strong>How Tulkas works</strong>
+    <span>Agents do the work and check each other. You decide what only you can decide.</span>
+  </a>
+</nav>

@@ -1,0 +1,19 @@
+<button type="button" class="agent is-<%= agent.state %>" popovertarget="agent-<%= agent.id %>" aria-label="<%= [agent.name, agent.note].reject(&:empty?).join(", ") %>">
+  <b><%= agent.short_name %><span class="suffix"><%= agent.suffix %></span></b>
+  <span><%= agent.note %></span>
+</button>
+<div class="agent-card" id="agent-<%= agent.id %>" popover>
+  <div class="agent-card-top">
+    <b><%= agent.name %></b>
+    <button type="button" popovertarget="agent-<%= agent.id %>" popovertargetaction="hide" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l10 10M14 4 4 14"/></svg></button>
+  </div>
+  <% unless agent.about.empty? %><p><%= agent.about %></p><% end %>
+  <% if agent.tasks.any? %>
+    <ul>
+      <% agent.tasks.each do |task| %>
+        <li><a class="code" href="<%= task_path(@case, task["id"]) %>"><%= task["id"] %></a> <span><%= @case.task_summary(task) || "#{humanize(task["type"])}, #{Tulkas::Helpers::STATUS_NAMES.fetch(task["status"].to_s) { humanize(task["status"]) }.downcase}" %></span></li>
+      <% end %>
+    </ul>
+    <% if agent.earlier.positive? %><p class="detail">And <%= plural(agent.earlier, "earlier task") %>.</p><% end %>
+  <% end %>
+</div>

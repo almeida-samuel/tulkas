@@ -2,8 +2,8 @@
 # The tulkas command. `tulkas web` shows the cases of every repository with a running Claude Code
 # session, and starts and answers cases. The page runs in the Docker image built from ui/. This
 # script stays on the host, because only the host can see and run Claude Code: it keeps a copy of
-# the case files up to date, which is all the container can read, and carries out the two requests
-# the page can make (start a case, answer a case).
+# the case files up to date (that and the deployed role files are all the container can read), and
+# carries out the two requests the page can make (start a case, answer a case).
 #
 # Usage: tulkas web [--port <port>] [folder...]
 #        tulkas version | help
@@ -131,18 +131,31 @@ copy_cases() {
   done
 }
 
-# The session that opened a case is the one that wrote its request file. Prints {session, folder}.
+# The role files of each deployed context, so the page can draw its team.
+copy_teams() {
+  local context
+  while IFS= read -r context; do
+    mkdir -p "$STATE/teams/$context"
+    cp "$CLAUDE_FOLDER/agents/$context"-*.md "$CLAUDE_FOLDER/tulkas/contexts/$context/organization.md" "$STATE/teams/$context/" 2>/dev/null || true
+  done < "$STATE/contexts"
+}
+
+# The session that runs a case is the one that wrote its request file, or a later one started here
+# to continue it. Prints {session, folder}.
 opener_of() {
   local path="$1" case_id="$2" file
-  local request="cases/$case_id/request.md"
+  local request="cases/$case_id/request.md" continued
+  continued="$(continue_prompt "$case_id")"
   ls -t "$CLAUDE_FOLDER/projects/$(printf '%s' "$path" | LC_ALL=C tr -c 'A-Za-z0-9' '-')"*/*.jsonl 2>/dev/null |
     while IFS= read -r file; do
-      grep -qF "$request" "$file" || continue
-      jq -nc --arg request "/$request" --arg session "$(basename "$file" .jsonl)" '
+      grep -qF -e "$request" -e "$continued" "$file" || continue
+      jq -nc --arg request "/$request" --arg continued "$continued" --arg session "$(basename "$file" .jsonl)" '
         reduce inputs as $line ({session: $session};
           .folder //= $line.cwd
           | if any($line | select(.type == "assistant") | .message.content[]? | objects;
               .type == "tool_use" and .name == "Write" and ((.input.file_path // "") | endswith($request)))
+              or any($line | select(.type == "user") | .message.content | if type == "array" then .[] | .text? else . end | strings;
+              startswith($continued))
             then .opened = true else . end)
         | select(.opened and .folder) | {session, folder}' "$file" 2>/dev/null || true
     done | head -n 1
@@ -150,16 +163,17 @@ opener_of() {
 
 # Finds the opener of every open case that doesn't have one yet, a few times at most.
 find_openers() {
-  local folder metadata case_id found tries
+  local folder request metadata case_id found tries
   for folder in "$STATE"/repositories/*/; do
-    for metadata in "$folder"files/docs/tulkas/cases/*/metadata.json "$folder"files/.tulkas/worktrees/*/docs/tulkas/cases/*/metadata.json; do
-      [ -f "$metadata" ] || continue
-      case_id="$(basename "$(dirname "$metadata")")"
+    for request in "$folder"files/docs/tulkas/cases/*/request.md "$folder"files/.tulkas/worktrees/*/docs/tulkas/cases/*/request.md; do
+      [ -f "$request" ] || continue
+      metadata="$(dirname "$request")/metadata.json"   # cases from before version 1.0 have none
+      case_id="$(basename "$(dirname "$request")")"
       found="$folder/openers/$case_id"
       tries="$(cat "$found.tries" 2>/dev/null || echo 0)"
       [ ! -e "$found.json" ] && [ "$tries" -lt "$OPENER_TRIES" ] || continue
       mkdir -p "$folder/openers"
-      if grep -q '"closed_at": *"' "$metadata"; then echo "$OPENER_TRIES" > "$found.tries"; continue; fi
+      if grep -q '"closed_at": *"' "$metadata" 2>/dev/null; then echo "$OPENER_TRIES" > "$found.tries"; continue; fi
       echo $((tries + 1)) > "$found.tries"
       opener_of "$(cat "$folder/path")" "$case_id" > "$found.tmp" || true
       if [ -s "$found.tmp" ]; then mv "$found.tmp" "$found.json"; CHANGED=1; else rm -f "$found.tmp"; fi
@@ -186,28 +200,66 @@ start_case() {
     --settings "$BACKGROUND_SETTINGS" --disallowedTools=AskUserQuestion -- "/run-case ${context:+$context }$text"
 }
 
+continue_prompt() { printf 'Continue the open case %s of this repository.' "$1"; }
+
+# Continues a case whose conversation is gone in a new one: everything about a case is in its files.
+continue_case() {
+  local repository="$1" case_id="$2" text="$3" name session
+  name="$(session_name "${case_id#*-}")"
+  run_in_background "$(cat "$repository/path")" --bg --name "$name" --settings "$BACKGROUND_SETTINGS" --disallowedTools=AskUserQuestion -- \
+    "$(continue_prompt "$case_id") Its earlier conversation is gone, so act as its dispatcher: follow the run-case skill from where the case files are now. Don't open a new case.
+
+$text" || return 1
+  # Known at once, so a second answer can't start another conversation.
+  session="$(claude agents --json --all </dev/null 2>/dev/null | jq -c --arg name "$name" --arg folder "$(cat "$repository/path")" \
+    '[.[] | select(.name == $name)] | max_by(.startedAt) // empty | {session: .sessionId, folder: $folder}')" || true
+  mkdir -p "$repository/openers"
+  [ -z "$session" ] || printf '%s' "$session" > "$repository/openers/$case_id.json"
+  rm -f "$repository/openers/$case_id.tries"
+  CHANGED=1
+}
+
+# Ends the terminal session that has the case open, as the operator asked on the page. Its
+# conversation is kept, and the terminal shows how to resume it.
+end_terminal() {
+  local pid="$1"
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -TERM "$pid" 2>/dev/null || return 1
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.5
+  done
+  return 1
+}
+
 # Continues the conversation that opened the case. A session can take the answer only while it is
 # not working, and only after its process stops: otherwise Claude Code answers in a copy.
 answer_case() {
-  local repository="$1" case_id="$2" text="$3" opener session folder live id
+  local repository="$1" case_id="$2" text="$3" may_end_terminal="$4" opener session folder live id
   [[ "$case_id" =~ ^[0-9]{14}-[A-Za-z0-9_-]+$ ]] || { MESSAGE="Unknown case."; return 1; }
   [ -n "$text" ] || { MESSAGE="The answer is empty."; return 1; }
   opener="$repository/openers/$case_id.json"
-  [ -f "$opener" ] || { MESSAGE="The session that runs this case was not found."; return 1; }
+  if [ ! -f "$opener" ]; then
+    # It may not have been looked for yet.
+    live="$(opener_of "$(cat "$repository/path")" "$case_id")" || live=""
+    [ -n "$live" ] || { continue_case "$repository" "$case_id" "$text"; return; }
+    mkdir -p "$repository/openers"
+    printf '%s' "$live" > "$opener"
+  fi
   session="$(jq -r .session "$opener")"
   folder="$(jq -r .folder "$opener")"
   [ -d "$folder" ] || { MESSAGE="The session's folder no longer exists: $folder"; return 1; }
 
   session_now() { claude agents --json --all </dev/null 2>/dev/null | jq -c --arg id "$session" '[.[] | select(.sessionId == $id)][0] // {}'; }
   live="$(session_now)" && [ -n "$live" ] || { MESSAGE="Claude Code's sessions could not be read."; return 1; }
-  if jq -e '.pid and .kind != "background"' <<< "$live" >/dev/null; then
-    MESSAGE="This case is open in a terminal. Answer there."; return 1
-  elif jq -e '.waitingFor' <<< "$live" >/dev/null; then
-    MESSAGE="Claude is waiting for a permission. Open the session in a terminal."; return 1
+  if jq -e '.waitingFor' <<< "$live" >/dev/null; then
+    MESSAGE="Claude is waiting for an answer or a permission in a terminal. Answer there."; return 1
   elif jq -e '.status == "busy" or .state == "working"' <<< "$live" >/dev/null; then
     MESSAGE="Claude is still working on this case. Try again when it stops."; return 1
   fi
-  if jq -e '.pid' <<< "$live" >/dev/null; then
+  if jq -e '.pid and .kind != "background"' <<< "$live" >/dev/null; then
+    [ "$may_end_terminal" = true ] || { MESSAGE="This case was just opened in a terminal. Send again to end that session and continue here."; return 1; }
+    end_terminal "$(jq -r .pid <<< "$live")" || { MESSAGE="The terminal session could not be ended. Answer there."; return 1; }
+  elif jq -e '.pid' <<< "$live" >/dev/null; then
     id="$(jq -r .id <<< "$live")"
     claude stop "$id" </dev/null >/dev/null 2>&1 || { MESSAGE="The session could not be continued."; return 1; }
     for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -239,7 +291,7 @@ handle_requests() {
     if [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$STATE/repositories/$name/path" ]; then
       case "$action" in
         start) start_case "$(cat "$STATE/repositories/$name/path")" "$(jq -r '.context // ""' "$file")" "$text" && ok=true ;;
-        answer) answer_case "$STATE/repositories/$name" "$(jq -r '.case // ""' "$file")" "$text" && ok=true ;;
+        answer) answer_case "$STATE/repositories/$name" "$(jq -r '.case // ""' "$file")" "$text" "$(jq -r '.end_terminal == true' "$file")" && ok=true ;;
         *) MESSAGE="Unknown request." ;;
       esac
     else
@@ -259,6 +311,12 @@ access_key() {
   local file="$1/key"
   [ -s "$file" ] || (umask 077 && od -An -N16 -tx1 /dev/urandom | tr -d ' \n' > "$file")
   cat "$file"
+}
+
+# Other addresses the page may be opened at, such as a tunnel's: one host name per line.
+allowed_hosts() {
+  local file="${XDG_CONFIG_HOME:-$HOME/.config}/tulkas/hosts"
+  [ ! -f "$file" ] || { sed -E 's#^https?://##; s#/.*$##' "$file" | grep -E '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$' | tr '\n' ' ' || true; }
 }
 
 # The page refreshes when this number changes.
@@ -332,6 +390,7 @@ web() {
   (umask 077 && mkdir -p "$STATE"/{repositories,requests,results})
   { ls "$CLAUDE_FOLDER/tulkas/contexts" 2>/dev/null || true; } > "$STATE/contexts"
   trap clean_up EXIT
+  copy_teams
 
   for folder in ${folders[@]+"${folders[@]}"}; do
     add_repository "$(repository_of "$folder")"
@@ -359,6 +418,7 @@ web() {
     --env "TULKAS_VERSION=$VERSION" \
     --env "TULKAS_HOME=$HOME" \
     --env "TULKAS_PORT=$port" \
+    --env "TULKAS_HOSTS=$(allowed_hosts)" \
     --env "TULKAS_KEY=$(access_key "$cache")" \
     --env "TZ=${zone:-UTC}" \
     "$image" || code=$?

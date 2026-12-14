@@ -8,7 +8,7 @@ require_relative "../lib/app"
 require_relative "../lib/host_requests"
 require_relative "../lib/workspace"
 
-class WebTest < Minitest::Test
+module SampleCase
   include Rack::Test::Methods
 
   ID = "20261201120000-sample-case"
@@ -44,6 +44,11 @@ class WebTest < Minitest::Test
   def workspace = Tulkas::Workspace.new(@state, home: "/home/sam")
 
   def the_case = workspace.find("shop").find(ID)
+
+end
+
+class WebTest < Minitest::Test
+  include SampleCase
 
   def test_every_repository_is_listed_with_its_sessions
     add_repository("lab", "/home/sam/lab")
@@ -182,12 +187,12 @@ class WebTest < Minitest::Test
     Host.new([], Tulkas::HostRequests::Result.new(ok:, message:)).tap { |host| app.set :host_requests, host }
   end
 
-  def ask(options: nil)
+  def ask(**content)
     write "tasks.json", [
       {id: "T001", role: "lead", type: "work", status: "waiting"},
       {id: "T002", role: "operator", type: "human", parent: "T001", status: "awaiting-human", human_request: "HR-001"}
     ]
-    write "tasks/T001.json", {response: {human_requests: [{kind: "judgment", what: "Which one?", options:}.compact]}}
+    write "tasks/T001.json", {response: {human_requests: [{kind: "judgment", what: "Which one?", **content}]}}
   end
 
   def opened_by(session)
@@ -203,7 +208,7 @@ class WebTest < Minitest::Test
   def test_a_new_case_goes_to_the_host
     File.write(File.join(@state, "contexts"), "lab\nstore\n")
     calls = host.calls
-    post "/shop/cases", request: "Fix\r\nit ", context: "store"
+    post "/-/cases", request: "Fix\r\nit ", place: "shop store"
     assert_equal 303, last_response.status
     assert_equal [[:start, "shop", {context: "store", text: "Fix\nit"}]], calls
   end
@@ -211,10 +216,24 @@ class WebTest < Minitest::Test
   def test_a_case_that_cannot_start_says_why_and_keeps_the_text
     File.write(File.join(@state, "contexts"), "lab\n")
     host(ok: false, message: "Workspace not trusted.")
-    post "/shop/cases", request: "Fix it"
+    post "/-/cases", request: "Fix it", place: "shop lab"
     assert_equal 422, last_response.status
     assert_includes last_response.body, "Workspace not trusted."
     assert_includes last_response.body, ">Fix it</textarea>"
+  end
+
+  def test_a_case_starts_only_in_a_listed_repository_with_a_deployed_context
+    File.write(File.join(@state, "contexts"), "lab\n")
+    calls = host.calls
+    ["", "shop", "shop other", "unknown lab"].each do |place|
+      post "/-/cases", request: "Fix it", place: place
+      assert_equal 422, last_response.status, place
+    end
+    File.write(File.join(@state, "repositories/shop/context"), "lab")
+    post "/-/cases", request: "Fix it", place: "shop"
+    assert_equal 303, last_response.status
+    assert_equal [:start, "shop", {context: nil, text: "Fix it"}], calls.last
+    assert_equal 1, calls.size
   end
 
   def test_an_answer_goes_to_the_host_with_its_option_and_details
@@ -223,9 +242,33 @@ class WebTest < Minitest::Test
     calls = host.calls
     get "/shop/cases/#{ID}"
     assert_includes last_response.body, %(value="Plan A")
-    post "/shop/cases/#{ID}/answers", question: "HR-001", option: "Plan A", answer: "Keep it small"
+    post "/shop/cases/#{ID}/answers", question: "HR-001", "choice-0" => ["Plan A", "Not offered"], answer: "Keep it small"
     assert_equal 303, last_response.status
     assert_equal "Operator's answer to HR-001 of case #{ID}:\n\nPlan A\n\nKeep it small", calls.first.last[:text]
+  end
+
+  def test_several_questions_are_answered_at_once
+    ask questions: [
+      {question: "Which color?", recommended: "B", options: [{option: "A. Red"}, {option: "B. Blue", consequence: "Calmer"}]},
+      {question: "Which days?", multiple: true, options: ["Monday", "Friday"]}
+    ], options: [{option: "All recommended"}]
+    opened_by "s1"
+    calls = host.calls
+    get "/shop/cases/#{ID}"
+    assert_equal 1, last_response.body.scan("<em>Recommended</em>").size
+    assert_includes last_response.body, %(type="checkbox" name="choice-2[]" value="Friday")
+    post "/shop/cases/#{ID}/answers", question: "HR-001", "choice-1" => ["B. Blue"], "choice-2" => %w[Monday Friday]
+    assert_equal "Operator's answer to HR-001 of case #{ID}:\n\nWhich color?\n- B. Blue\n\nWhich days?\n- Monday\n- Friday", calls.first.last[:text]
+  end
+
+  def test_an_answer_that_was_not_sent_stays_on_the_page
+    ask options: ["Plan A", "Plan B"]
+    opened_by "s1"
+    host(ok: false, message: "Still working.")
+    post "/shop/cases/#{ID}/answers", question: "HR-001", "choice-0" => ["Plan B"], answer: "Soon"
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, %(value="Plan B" checked)
+    assert_includes last_response.body, ">Soon</textarea>"
   end
 
   def test_empty_and_outdated_answers_are_refused
@@ -239,27 +282,25 @@ class WebTest < Minitest::Test
     assert_empty calls
   end
 
-  def test_the_answer_form_appears_only_when_the_session_can_take_it
+  def test_the_answer_form_always_appears_and_says_when_it_can_be_sent
     ask
-    form = "Send answer"
     get "/shop/cases/#{ID}"
-    refute_includes last_response.body, form, "unknown session"
+    assert_includes last_response.body, "data-sendable", "unknown session"
+    assert_includes last_response.body, "starts a new one"
 
     opened_by "s1"
     {
       {status: "idle", state: "blocked"} => true,
       {status: "busy", state: "working"} => false,
       {status: "idle", state: "blocked", waitingFor: "permission"} => false,
-      {status: "idle", kind: "interactive"} => false
-    }.each do |values, shown|
+      {status: "idle", kind: "interactive"} => true
+    }.each do |values, sendable|
       session(**values)
       get "/shop/cases/#{ID}"
-      assert_equal shown, last_response.body.include?(form), values.inspect
+      assert_includes last_response.body, "Send answer", values.inspect
+      assert_equal sendable, last_response.body.include?("data-sendable"), values.inspect
+      assert_equal values[:kind] == "interactive", last_response.body.include?("end_terminal"), values.inspect
     end
-
-    add_sessions
-    get "/shop/cases/#{ID}"
-    assert_includes last_response.body, form, "session not running"
   end
 
   def test_requests_are_files_the_host_answers
@@ -277,6 +318,93 @@ class WebTest < Minitest::Test
   ensure
     host.join
     FileUtils.remove_entry(folder)
+  end
+end
+
+class TeamTest < Minitest::Test
+  include SampleCase
+
+  def role(id, kind, reports_to, status: "active", context: "lab")
+    name = id.split("-").map(&:capitalize).join(" ")
+    folder = File.join(@state, "teams", "lab")
+    FileUtils.mkdir_p(folder)
+    File.write(File.join(folder, "#{context}-#{id}.md"), <<~ROLE)
+      ---
+      description: #{name} (#{kind}) of the #{context} context.
+      ---
+
+      You fill the role **`#{id}`** (#{kind}) in the **`#{context}`** context.
+
+      | | |
+      |---|---|
+      | **ID** | `#{id}` |
+      | **Kind** | #{kind.capitalize} |
+      | **Status** | #{status} |
+      | **Unit** | [#{name} unit](x.md) (entry unit) |
+      | **Reporting line** | #{reports_to}. |
+
+      ## Mission
+
+      Mission of #{id}.
+
+      ## Scope
+    ROLE
+  end
+
+  def setup
+    super
+    File.write(File.join(@state, "contexts"), "lab\n")
+    role "boss", "unit orchestrator", "Operator"
+    role "aide", "unit orchestrator", "Operator"
+    role "maker", "specialist", "Boss"
+    role "tester", "specialist", "Aide"
+    role "sleeper", "specialist", "Boss", status: "inactive"
+    role "supplier", "external party", "—"
+    role "stranger", "specialist", "Boss", context: "lab-two"
+    File.write(File.join(@state, "teams/lab/organization.md"), "Aide first.\n```mermaid\nBoss --- Maker\nAide --- Tester\n```")
+    write "metadata.json", {context: "lab"}
+  end
+
+  def tree = Tulkas::AgentTree.new(workspace.team("lab"), the_case)
+
+  def states(tree) = [tree.operator, *tree.units.flat_map { |unit| [unit.lead, *unit.people] }, *tree.outside].to_h { |agent| [agent.id, agent.state] }
+
+  def test_the_team_follows_the_role_files
+    team = workspace.team("lab")
+    assert_equal({"boss" => ["maker"], "aide" => ["tester"]}, team.units.to_h { |unit| [unit.lead.id, unit.people.map(&:id)] })
+    assert_equal ["Boss unit", "Mission of boss."], [team.units.first.lead.unit, team.units.first.lead.mission]
+    assert_nil workspace.team("../lab")
+  end
+
+  def test_each_agent_shows_what_it_is_doing
+    write "tasks.json", [
+      {id: "T001", role: "boss", type: "work", status: "waiting"},
+      {id: "T002", role: "maker", type: "work", parent: "T001", status: "failed"},
+      {id: "T003", role: "maker", type: "work", parent: "T001", status: "running"},
+      {id: "T004", role: "supplier", type: "contract", parent: "T001", status: "completed"},
+      {id: "T005", role: "night-guard", type: "human", parent: "T001", status: "completed"}
+    ]
+    assert_equal({"operator" => "free", "boss" => "waiting", "maker" => "working", "supplier" => "done", "night-guard" => "done"}, states(tree))
+    assert_equal ["Aide unit"], tree.absent
+    get "/shop/cases/#{ID}"
+    assert_includes last_response.body, "Maker is working"
+    assert_includes last_response.body, "Mission of maker."
+  end
+
+  def test_the_agent_that_asked_is_marked
+    write "tasks.json", [
+      {id: "T001", role: "boss", type: "work", status: "waiting"},
+      {id: "T002", role: "operator", type: "human", parent: "T001", status: "awaiting-human"}
+    ]
+    assert_equal ["your-turn", "asked"], states(tree).values_at("operator", "boss")
+    write "metadata.json", {context: "lab", closed_at: "2026-12-01T13:00:00Z"}
+    assert_equal ["done", "stopped"], states(tree).values_at("operator", "boss")
+  end
+
+  def test_how_it_works_shows_the_team
+    get "/-/how-it-works"
+    assert_includes last_response.body, "Supplier"
+    refute_includes last_response.body, "Sleeper"
   end
 end
 
@@ -307,6 +435,18 @@ class AccessTest < Minitest::Test
     end
     post "/shop/cases", {}, "HTTP_COOKIE" => "tulkas_key=secret", "HTTP_ORIGIN" => "http://127.0.0.1:4747"
     assert_equal "inside", last_response.body
+  end
+
+  def test_a_tunnel_signs_in_and_sends_forms_over_https
+    header "Host", "example.ngrok.io"
+    tunnel = {"HTTP_X_FORWARDED_PROTO" => "https", "HTTP_X_FORWARDED_HOST" => "example.ngrok.io"}
+    get "/?key=secret", {}, tunnel
+    assert_match(/secure/i, last_response["set-cookie"])
+    clear_cookies
+    post "/-/cases", {}, tunnel.merge("HTTP_COOKIE" => "tulkas_key=secret", "HTTP_ORIGIN" => "https://example.ngrok.io")
+    assert_equal "inside", last_response.body
+    post "/-/cases", {}, tunnel.merge("HTTP_COOKIE" => "tulkas_key=secret", "HTTP_ORIGIN" => "https://evil.example")
+    assert_equal 403, last_response.status
   end
 
   def test_localhost_moves_to_the_address_that_keeps_the_key

@@ -1,0 +1,66 @@
+<% @title = "How it works" %>
+<div class="how">
+  <header>
+    <h1>Agents run the operation. You hold the decisions.</h1>
+    <p>You open a case by saying what you need. Agents with clear roles plan it, do it, and check it. They stop and ask when the answer has to come from a person. The steps in gold are yours.</p>
+  </header>
+
+  <section>
+    <h2>From request to delivery</h2>
+    <ol class="steps">
+      <li class="yours"><b>You open a case</b>Describe what you need in plain words.</li>
+      <li><b>An orchestrator plans it</b>The unit that receives the case splits it into tasks and gives each one to a role.</li>
+      <li><b>Specialists do the work</b>Independent tasks run at the same time. The others wait for what they need.</li>
+      <li><b>Every result is checked</b>The orchestrator compares it with what was expected. If it falls short, it goes back, up to three times.</li>
+      <li class="yours"><b>You answer when asked</b>The case waits for you. Pick an answer or write your own, and it continues.</li>
+      <li class="yours"><b>You close the case</b>Accept the result, ask for a change, or drop it. Only you can close a case.</li>
+    </ol>
+  </section>
+
+  <% if @tree %>
+    <section>
+      <h2>Who works for you</h2>
+      <p>Each unit has one orchestrator that leads its specialists. Units ask each other for work only through their orchestrators.</p>
+      <% if @contexts.size > 1 %>
+        <nav class="choices" aria-label="Team">
+          <% @contexts.each do |context| %><a href="/-/how-it-works?team=<%= context %>" data-turbo-action="replace"<%== current(context == @context) %>><%= humanize(context) %></a><% end %>
+        </nav>
+      <% end %>
+      <%== erb :_agents, layout: false, locals: {tree: @tree} %>
+    </section>
+  <% end %>
+
+  <div class="pair">
+    <section>
+      <h2>When agents can't decide</h2>
+      <p>A problem moves up one step at a time and stops at the first role with the authority to settle it.</p>
+      <ol class="ladder">
+        <li><b>You</b>, the final decision</li>
+        <li><b>Cross-unit orchestrator</b>, between units</li>
+        <li><b>Unit orchestrator</b>, inside its unit</li>
+        <li><b>Specialist</b>, raises the problem</li>
+      </ol>
+    </section>
+    <section>
+      <h2>What you may be asked</h2>
+      <dl class="terms ruled">
+        <div><dt>Approval</dt><dd>Allow something the agents may not do alone.</dd></div>
+        <div><dt>Judgment</dt><dd>Settle something that has no single right answer.</dd></div>
+        <div><dt>Physical action</dt><dd>Do something in the real world and report the result.</dd></div>
+        <div><dt>Information</dt><dd>Share a fact that exists only outside the system.</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <section>
+    <h2>Words you will see</h2>
+    <dl class="terms grid">
+      <div><dt>Context</dt><dd>The kind of operation being run, such as a software team or a store. It defines the units, roles, and rules.</dd></div>
+      <div><dt>Unit</dt><dd>A group of roles with one orchestrator.</dd></div>
+      <div><dt>Task</dt><dd>One step of a case, given to one role.</dd></div>
+      <div><dt>External party</dt><dd>Someone outside the units, such as a supplier. Their answers are always checked.</dd></div>
+      <div><dt>Rule</dt><dd>A condition that must hold. Breaking it blocks the work or sends it up.</dd></div>
+      <div><dt>Activity</dt><dd>The full record of the case. Nothing in it is ever rewritten.</dd></div>
+    </dl>
+  </section>
+</div>

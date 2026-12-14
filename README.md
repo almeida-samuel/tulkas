@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="Tulkas logo" width="320">
+</p>
+
 # Tulkas
 
 **Tulkas** is a **framework in which AI agents run an entire operation, with humans only at the boundary**: approvals, judgment calls, physical actions, and real-world information.

@@ -1,0 +1,32 @@
+// A live refresh must not erase what someone is typing or close what they opened: a form with
+// unsent changes is left as it is. It is still removed when the page no longer has it.
+const changed = (form) =>
+  "unsent" in form.dataset || [...form.querySelectorAll("textarea, input")].some((field) => field.value !== field.defaultValue || field.checked !== field.defaultChecked)
+
+addEventListener("turbo:before-morph-element", (event) => {
+  if (event.target.matches("form") && event.detail.newElement && changed(event.target)) event.preventDefault()
+})
+
+addEventListener("turbo:before-morph-attribute", (event) => {
+  if (event.target.matches("details") && event.detail.attributeName === "open") event.preventDefault()
+})
+
+addEventListener("turbo:submit-end", (event) => {
+  if (event.detail.success) event.target.reset()
+})
+
+// An answer can be sent once it has a choice or some text.
+const showProgress = (form) => {
+  const questions = [...form.querySelectorAll("[data-question]")]
+  const answered = questions.filter((question) => question.querySelector(":checked")).length
+  const sendable = "sendable" in form.closest(".question").dataset
+  form.querySelector("button").disabled = !sendable || (!form.querySelector(":checked") && !form.elements.answer.value.trim())
+  form.querySelector("[role=status]").textContent = questions.length > 1 ? `${answered} of ${questions.length} answered` : ""
+}
+const showAllProgress = () => document.querySelectorAll(".answer-form").forEach(showProgress)
+
+addEventListener("input", (event) => {
+  const form = event.target.closest(".answer-form")
+  if (form) showProgress(form)
+})
+for (const name of ["turbo:load", "turbo:render", "turbo:morph"]) addEventListener(name, showAllProgress)

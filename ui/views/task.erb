@@ -1,10 +1,10 @@
 <% @title = "#{@task["id"]} · #{@case.title}" %>
-<nav class="trail"><a href="/">Repositories</a> / <a href="<%= repository_path(@repository) %>"><%= @repository.name %></a> / <a href="<%= case_path(@case) %>"><%= @case.title %></a></nav>
+<a class="back" href="<%= case_path(@case, show: "details") %>"><%= @case.title %></a>
 <div class="heading">
   <h1><%= @task["id"] %> <%= humanize(@task["role"]) %></h1>
   <%== status_badge(@task["status"]) %>
 </div>
-<dl class="facts">
+<dl class="fields">
   <div><dt>Type</dt><dd><%= humanize(@task["type"]) %></dd></div>
   <div><dt>Attempt</dt><dd><%= @task["attempt"] || 1 %></dd></div>
   <% if @task["contract"] %><div><dt>Contract</dt><dd><%= humanize(@task["contract"]) %></dd></div><% end %>

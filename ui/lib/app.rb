@@ -2,15 +2,20 @@ require "erubi"
 require "logger"
 require "redcarpet"
 require "sinatra/base"
+require_relative "agent_tree"
 require_relative "helpers"
 
 module Tulkas
   class App < Sinatra::Base
-    # Only this machine may ask: a web page elsewhere can't reach the cases through another host name.
+    # Only this machine may ask, and the addresses the operator allowed (a tunnel, for example): a web
+    # page elsewhere can't reach the cases through another host name.
+    ALLOWED_HOSTS = ENV["TULKAS_HOSTS"].to_s.split.freeze
     # The check logs every request it lets through, which would cover the status screen.
-    HOST_CHECK = {permitted_hosts: %w[localhost 127.0.0.1 [::1]], logger: Logger.new(IO::NULL)}.freeze
+    HOST_CHECK = {permitted_hosts: %w[localhost 127.0.0.1 [::1]] + ALLOWED_HOSTS, logger: Logger.new(IO::NULL)}.freeze
     MAX_TEXT = 20_000
     VIEWS = %w[tasks activity answers documents].freeze
+    # What a narrow screen shows of a case, one at a time. A wide one shows them all.
+    SECTIONS = %w[questions agents details].freeze
     # Case files are data, so nothing in them may run as code in the page.
     CONTENT_SECURITY_POLICY = "default-src 'self'; style-src 'self' 'unsafe-inline'; " \
       "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -28,8 +33,30 @@ module Tulkas
     end
 
     get "/" do
-      @repositories = settings.workspace.repositories
-      erb :repositories
+      erb :home
+    end
+
+    # Pages that belong to no repository. None can be named "-" and have pages under it.
+    get "/-/new" do
+      erb :new_case
+    end
+
+    post "/-/cases" do
+      name, context = params[:place].to_s.split
+      repository = settings.workspace.find(name.to_s)
+      text = submitted(:request)
+      @error = "Choose where the case runs." unless repository && place?(repository, context)
+      @error ||= "Describe what you need." if text.empty?
+      @error ||= run { settings.host_requests.start_case(repository, context:, text:) }
+      @error ? [422, erb(:new_case)] : redirect(to(repository_path(repository)), 303)
+    end
+
+    get "/-/how-it-works" do
+      @contexts = settings.workspace.contexts
+      @context = @contexts.include?(params[:team]) ? params[:team] : @contexts.first
+      team = settings.workspace.team(@context)
+      @tree = AgentTree.new(team) if team
+      erb :how_it_works
     end
 
     get "/:repository" do
@@ -37,29 +64,19 @@ module Tulkas
       erb :repository
     end
 
-    post "/:repository/cases" do
-      @repository = find_repository
-      text = submitted(:request)
-      @error = "Describe what you need." if text.empty?
-      @error ||= run { settings.host_requests.start_case(@repository, context: chosen_context, text:) }
-      @error ? [422, erb(:repository)] : redirect(to("/#{params[:repository]}"), 303)
-    end
-
     get "/:repository/cases/:id" do
       @case = find_case
-      @view = VIEWS.include?(params[:view]) ? params[:view] : VIEWS.first
-      erb :case
+      show_case
     end
 
     post "/:repository/cases/:id/answers" do
       @case = find_case
-      @view = VIEWS.first
       question = @case.questions.find { |item| item.id == params[:question] }
-      answer = [submitted(:option), submitted(:answer)].reject(&:empty?).join("\n\n")
+      answer = question ? answer_to(question) : ""
       @error = "This question was already answered." unless question
       @error ||= "Choose an option or write an answer." if answer.empty?
-      @error ||= run { settings.host_requests.answer_case(@case, text: "Operator's answer to #{question.id} of case #{@case.id}:\n\n#{answer}") }
-      @error ? [422, erb(:case)] : redirect(request.path.delete_suffix("/answers"), 303)
+      @error ||= run { settings.host_requests.answer_case(@case, end_terminal: params[:end_terminal] == "1", text: "Operator's answer to #{question.id} of case #{@case.id}:\n\n#{answer}") }
+      @error ? [422, show_case] : redirect("#{request.path.delete_suffix("/answers")}?show=agents", 303)
     end
 
     get "/:repository/cases/:id/tasks/:task_id" do
@@ -85,8 +102,29 @@ module Tulkas
       params[name].to_s.gsub("\r\n", "\n").strip[0, MAX_TEXT]
     end
 
-    def chosen_context
-      params[:context] if @repository.context.empty? && settings.workspace.contexts.include?(params[:context])
+    def show_case
+      @view = VIEWS.include?(params[:view]) ? params[:view] : VIEWS.first
+      @sections = @case.questions.any? ? SECTIONS : SECTIONS.drop(1)
+      @section = [params[:show], ("details" if params[:view])].find { |name| @sections.include?(name) } || @sections.first
+      @section = "questions" if @error && @case.questions.any?
+      team = settings.workspace.team(@case.context)
+      @tree = AgentTree.new(team, @case) if team
+      erb :case
+    end
+
+    # The chosen options, each under its question when there are several, then the operator's words.
+    def answer_to(question)
+      chosen = question.parts.each_with_index.filter_map do |part, index|
+        options = part.options.map(&:text) & Array(params["choice-#{index}"])
+        next if options.empty?
+        part.text ? "#{part.text}\n#{options.map { |option| "- #{option}" }.join("\n")}" : options.join("\n")
+      end
+      [*chosen, submitted(:answer)].reject(&:empty?).join("\n\n")
+    end
+
+    # A repository runs its own context, or any deployed one when it doesn't set one.
+    def place?(repository, context)
+      repository.context.empty? ? settings.workspace.contexts.include?(context) : context.nil?
     end
 
     # The error to show, if the host could not do it.

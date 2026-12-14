@@ -73,11 +73,13 @@ Produced by orchestrators: the case response by the entry unit's orchestrator, h
 | `kind` | enum | yes | `approval`, `judgment`, `physical-action`, or `external-information`. |
 | `what` | text | yes | What is needed. |
 | `why` | text | yes | Why it is needed, with references to the case. |
-| `options` | list | no | `{option, consequence}`; required for `approval` and `judgment`. |
+| `options` | list | no | `{option, consequence}`; required for `approval` and `judgment`. With `questions`, only the answers that settle all of them at once (e.g., "All recommended"), or left out. |
+| `questions` | list | no | When one request asks several things: `{id, question, options, recommended?, multiple?}`, each with its own `options`. `recommended` is the text of one option, or the letter it starts with; `multiple: true` lets the operator choose more than one. |
 | `blocking_task` | string | yes | Task waiting in `awaiting-human`. |
 
 **Acceptance criteria**
 
-- `approval` and `judgment` requests list at least two options, each with its consequence.
+- `approval` and `judgment` requests list at least two options, each with its consequence. With `questions`, this holds for each question.
+- Several decisions in one request are separate `questions`, never packed into `what` or into one list of options.
 - `physical-action` requests name the item and what to check.
 - Understandable without reading the whole case.

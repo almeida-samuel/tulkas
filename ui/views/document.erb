@@ -1,5 +1,5 @@
 <% @title = File.basename(@name) %>
-<nav class="trail"><a href="/">Repositories</a> / <a href="<%= repository_path(@repository) %>"><%= @repository.name %></a> / <a href="<%= case_path(@case, "documents") %>"><%= @case.title %></a></nav>
+<a class="back" href="<%= case_path(@case, view: "documents") %>"><%= @case.title %></a>
 <h1 class="code"><%= @name %></h1>
 <% if @text.nil? %>
   <p class="empty">This file isn't text, so it can't be shown here. Open it from the case folder.</p>

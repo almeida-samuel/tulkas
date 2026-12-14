@@ -7,6 +7,17 @@ module Tulkas
       "waiting-for-you" => "Waiting for you", "in-progress" => "In progress",
       "awaiting-human" => "Waiting for you", "busy" => "Working", "needs-permission" => "Needs permission"
     }.freeze
+    # What the operator is being asked for, by the kind of request or case response.
+    ASKS = {
+      "approval" => "Your approval is needed", "judgment" => "Your decision is needed",
+      "physical-action" => "Something for you to do", "external-information" => "Information is needed",
+      "deliverable" => "The result is ready for you", "blocking-findings" => "Something blocks this case",
+      "information-needed" => "Information is needed"
+    }.freeze
+    MENU = {
+      "Waiting for you" => %w[waiting-for-you], "In progress" => %w[in-progress escalated],
+      "Idle" => %w[idle], "Closed" => %w[closed]
+    }.freeze
     MARKDOWN = Redcarpet::Markdown.new(
       Redcarpet::Render::HTML.new(escape_html: true, safe_links_only: true),
       tables: true, fenced_code_blocks: true, autolink: true, strikethrough: true, no_intra_emphasis: true
@@ -16,13 +27,57 @@ module Tulkas
       Rack::Utils.escape_html(text.to_s)
     end
 
+    def repositories
+      @repositories ||= settings.workspace.repositories
+    end
+
+    # Every case by what it is doing, the latest activity first.
+    def menu
+      cases = repositories.flat_map(&:cases).sort_by { |item| item.last_activity_at || Time.at(0) }.reverse
+      MENU.transform_values { |statuses| cases.select { |item| statuses.include?(item.status) } }.reject { |_, items| items.empty? }
+    end
+
+    # Where a case can start, as [value, label]: a repository that sets no context is offered with each one.
+    def places
+      repositories.sort_by { |repository| repository.name.downcase }.flat_map do |repository|
+        next [[repository.name, "#{repository.name} (#{repository.context})"]] unless repository.context.empty?
+        settings.workspace.contexts.map { |context| ["#{repository.name} #{context}", "#{repository.name} (#{context})"] }
+      end
+    end
+
+    def role_name(id)
+      (@tree && @tree.name_of(id)) || humanize(id)
+    end
+
+    def ask(kind)
+      ASKS.fetch(kind.to_s) { "Your answer is needed" }
+    end
+
+    # One line on what a case that isn't waiting for the operator is doing.
+    def headline(item, working)
+      case item.status
+      when "closed" then "Closed#{": #{humanize(item.closure["reason"]).downcase}" if item.closure["reason"].is_a?(String)}"
+      when "escalated" then "A problem is moving up to someone who can settle it"
+      when "idle" then "Nothing is running in this case"
+      else working.any? ? "#{sentence(working)} #{working.one? ? "is" : "are"} working" : "Between tasks"
+      end
+    end
+
+    def sentence(names)
+      names.size > 1 ? "#{names[0..-2].join(", ")} and #{names.last}" : names.first.to_s
+    end
+
+    def current(here)
+      here ? %( aria-current="page") : ""
+    end
+
     def repository_path(repository)
       "/#{escape_path(repository.name)}"
     end
 
-    def case_path(item, view = nil)
+    def case_path(item, **query)
       path = "#{repository_path(item.repository)}/cases/#{escape_path(item.id)}"
-      view ? "#{path}?view=#{view}" : path
+      query.any? ? "#{path}?#{URI.encode_www_form(query)}" : path
     end
 
     def task_path(item, task_id)
