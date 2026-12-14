@@ -7,7 +7,7 @@ module Tulkas
   class Access
     COOKIE = "tulkas_key"
     YEAR = 365 * 24 * 60 * 60
-    PUBLIC_FILES = %w[/style.css /archivo.woff2 /favicon.png /logo.png].freeze
+    PUBLIC_FILES = %w[/style.css /archivo.woff2 /favicon.png /logo-vertical.png].freeze
 
     def initialize(app, key:)
       raise ArgumentError, "the access key is missing" if key.to_s.empty?

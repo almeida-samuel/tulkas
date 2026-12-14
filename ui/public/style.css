@@ -49,8 +49,7 @@ main section { min-width: 0; }
 .menu { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; background: var(--menu); color: var(--menu-ink); }
 .menu a { color: inherit; text-decoration: none; }
 .brand { flex: none; margin: -24px -16px -12px; }
-/* The logo's black background takes the menu's color. */
-.brand img { display: block; width: 100%; height: auto; mix-blend-mode: lighten; }
+.brand img { display: block; width: 100%; height: auto; }
 .menu-waiting { text-align: center; font-size: 14px; color: var(--menu-soft); }
 .menu-new { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #55658a; border-radius: 8px; font-weight: 600; }
 .menu-cases { flex: 1 0 auto; display: grid; align-content: start; gap: 16px; }
