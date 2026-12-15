@@ -52,6 +52,7 @@ Run the engineering half of the pipeline: get a PRP from the architect, get it i
 - Generated files hold only this task's changes; anything foreign was removed and reported.
 - Steps left to the developer (migrations, installs, configuration, production secrets) are listed with exact commands.
 - The change conforms to the repository's guidance: run [guideline-conformance](../software-dev-guideline-conformance/SKILL.md) on the diff. Fix obvious breaks before Quality spends time on them.
+- When the diff changes an interface, the report's `interface_checks` cover IR-1 to IR-8 of [interface-restraint](../software-dev-interface-restraint/SKILL.md). Check the report, not the screens: Quality audits them.
 
 Reject with the specific items that failed. After 3 failed attempts, escalate.
 

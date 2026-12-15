@@ -113,6 +113,8 @@ Run the mechanical sweeps the repository's guidance lists for every audit; their
 
 The repository's guidance is prose, enforced by no tool, so a green run in §3 says nothing about it. Check the change against it by hand, following [guideline-conformance](../software-dev-guideline-conformance/SKILL.md), and carry its results into the report: findings placed by consequence (§8), and the sections you skipped with the reason.
 
+When the diff changes an interface, also check it against [interface-restraint](../software-dev-interface-restraint/SKILL.md) (IR-1 to IR-8), with the severities that guide gives, and list it under `conformance` as checked or skipped. A direct change is checked only on the interface it changes.
+
 ## 8. Classify and Report
 
 Group findings so the reader knows what needs their attention versus what is merely noted:

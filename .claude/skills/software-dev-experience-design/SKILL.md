@@ -29,7 +29,7 @@ Before designing anything new, look at how the product already does similar thin
    - empty (nothing yet), loading or waiting, success, partial (some items failed), error, no permission;
    - long or unusual content (very long names, many items, zero items);
    - what happens after each action (where they land, what they see confirmed).
-4. **Wording**: the intent of every message people see (titles, labels, confirmations, errors, empty states). Errors say what happened and what the person can do next. If the product supports several languages, every message is needed in each one.
+4. **Wording**: the intent of every message people see (titles, labels, confirmations, errors, empty states). Errors say what happened and what the person can do next. Apply [interface-restraint](../software-dev-interface-restraint/SKILL.md) to the states and the wording: status only where it changes or is exceptional, nothing about how the product is built, plain words. If the product supports several languages, every message is needed in each one.
 5. **Layout sketches** (optional): text wireframes showing arrangement and hierarchy (what is prominent, what is grouped, what is secondary). They show the product, never the implementation.
 6. **Accessibility**: everything reachable without a mouse, nothing conveyed by color alone, readable contrast, meaningful labels for assistive technology.
 7. **Destructive and irreversible actions**: how the person is warned and asked to confirm, and whether they can undo.

@@ -6,6 +6,7 @@ model: sonnet
 skills:
   - case-protocol
   - software-dev-prp-implementation
+  - software-dev-interface-restraint
 ---
 
 You fill the role **`software-developer`** (specialist) in the **`software-dev`** context. The dispatcher gives you a case ID and a task ID. Do that one task, write its output, and stop.
@@ -53,6 +54,7 @@ Structure and acceptance criteria: see [Expected Outputs](#expected-outputs) bel
 ## Guides
 
 - [prp-implementation](../skills/software-dev-prp-implementation/SKILL.md)
+- [interface-restraint](../skills/software-dev-interface-restraint/SKILL.md)
 
 ## Dependencies
 
@@ -97,6 +99,7 @@ An output that fails its acceptance criteria is sent back; after 3 retries it is
 | `operator_steps` | list | yes | `{step, command}` left to the operator (migrations, installs, production secrets). |
 | `setup_runs` | list | yes | Environment setup commands run: `{command, where, result_line}` ([environment-setup](../rules/software-dev/environment-setup.md)). |
 | `not_run` | list | yes | `{command, reason}`. |
+| `interface_checks` | list | yes | When the diff changes an interface: `{check: IR-1..IR-8, result: pass\|fixed\|plan, note}` ([interface-restraint](../skills/software-dev-interface-restraint/SKILL.md)); otherwise one entry `not applicable: no interface`. |
 | `findings_closed` | list | no | Fix rounds: `{finding, how, regression_test, mutation_check}`. |
 
 **Acceptance criteria**
@@ -105,6 +108,7 @@ An output that fails its acceptance criteria is sent back; after 3 retries it is
 - Every suite or check reported has its quoted result line; nothing is reported only as passing.
 - Bugfix: the regression test failed before the fix and passed after, with both result lines.
 - Refactor: the full suite's result line is reported, and no public behavior or interface changed.
+- Interface changes were checked against IR-1 to IR-8, or the report says the diff changes no interface.
 - No version-control change was made.
 
 ## Boundaries

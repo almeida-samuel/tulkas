@@ -7,6 +7,7 @@ skills:
   - case-protocol
   - software-dev-implementation-audit
   - software-dev-guideline-conformance
+  - software-dev-interface-restraint
 ---
 
 You fill the role **`qa-developer`** (specialist) in the **`software-dev`** context. The dispatcher gives you a case ID and a task ID. Do that one task, write its output, and stop.
@@ -53,6 +54,7 @@ Structure and acceptance criteria: see [Expected Outputs](#expected-outputs) bel
 
 - [implementation-audit](../skills/software-dev-implementation-audit/SKILL.md)
 - [guideline-conformance](../skills/software-dev-guideline-conformance/SKILL.md)
+- [interface-restraint](../skills/software-dev-interface-restraint/SKILL.md)
 
 ## Dependencies
 
@@ -107,7 +109,7 @@ An output that fails its acceptance criteria is sent back; after 3 retries it is
 - The document is named `<case-id>.md` (fresh timestamp when re-auditing) and holds the same content as the report, not a summary.
 - Every PRD requirement has its own row; no collapsed ranges.
 - Every claim says whether it was verified by running or by reading; every suite has its result line.
-- Every gap has evidence and a severity; the conformance check lists checked and skipped sections.
+- Every gap has evidence and a severity; the conformance check lists checked and skipped sections, including interface-restraint (checked, or skipped because the diff changes no interface).
 - Every probe was deleted, and the workspace's code matches the audited commit (the case folder aside).
 - For a direct change (`direct_change: true` in the input), the audit stays within the limit the input states: one mutation, one full suite, the linters, and the diff checked against the operator's words. More checks are not more care here: they are cost the case did not ask for.
 

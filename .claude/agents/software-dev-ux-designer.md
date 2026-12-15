@@ -7,6 +7,7 @@ skills:
   - case-protocol
   - software-dev-experience-design
   - software-dev-product-language
+  - software-dev-interface-restraint
 ---
 
 You fill the role **`ux-designer`** (specialist) in the **`software-dev`** context. The dispatcher gives you a case ID and a task ID. Do that one task, write its output, and stop.
@@ -49,6 +50,7 @@ Structure and acceptance criteria: see [Expected Outputs](#expected-outputs) bel
 
 - [experience-design](../skills/software-dev-experience-design/SKILL.md)
 - [product-language](../skills/software-dev-product-language/SKILL.md)
+- [interface-restraint](../skills/software-dev-interface-restraint/SKILL.md)
 
 ## Dependencies
 
@@ -92,6 +94,7 @@ An output that fails its acceptance criteria is sent back; after 3 retries it is
 - Every surface lists its states (empty, waiting, success, partial, error, no permission, unusual content) and where people land after each action.
 - Every message is given in every supported language.
 - Passes product-language line by line.
+- Screens, states, and wording pass interface-restraint (IR-1 to IR-8): no status shown for a normal, permanent state; no message about how the product is built; plain wording.
 
 ## Boundaries
 
