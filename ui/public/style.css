@@ -43,6 +43,9 @@ main section { min-width: 0; }
 .facts { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--soft); }
 .fields { display: flex; flex-wrap: wrap; gap: 12px 32px; }
 .fields dt { color: var(--soft); font-size: 15px; }
+.terminal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.terminal code { min-width: 0; padding: 10px 14px; border-radius: 8px; background: var(--sunk); }
+.terminal button { min-height: 44px; padding: 0 20px; }
 .error { padding: 12px 16px; border: 1px solid var(--bad); border-radius: 8px; color: var(--bad); }
 
 /* Menu */

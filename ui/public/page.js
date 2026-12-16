@@ -30,3 +30,17 @@ addEventListener("input", (event) => {
   if (form) showProgress(form)
 })
 for (const name of ["turbo:load", "turbo:render", "turbo:morph"]) addEventListener(name, showAllProgress)
+
+// Copies the command that opens a case in a terminal.
+addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy]")
+  if (!button) return
+  const status = button.parentElement.querySelector("[role=status]")
+  try {
+    await navigator.clipboard.writeText(button.dataset.copy)
+    status.textContent = "Copied"
+  } catch {
+    status.textContent = "The browser didn't allow it. Select the command and copy it."
+  }
+  setTimeout(() => { status.textContent = "" }, 4000)
+})

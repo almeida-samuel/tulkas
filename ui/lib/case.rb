@@ -155,6 +155,8 @@ module Tulkas
       end
     end
 
+    def terminal_command = repository.terminal_command(id)
+
     # Everything waiting for the operator's answer.
     def questions
       return [] if closed?

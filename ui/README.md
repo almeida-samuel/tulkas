@@ -25,6 +25,7 @@ The terminal also shows the repositories, and the latest activity until you pres
 - **Which repositories.** Those of the sessions `claude agents --json` lists with a running process, checked every 3 seconds, plus the one you are in if it has cases. A repository stays listed until you stop the command, even if its session ends.
 - **Menu.** On the left, every case: those waiting for you first, then the ones in progress, idle, and closed. On a phone the menu is the first page, and a bar at the bottom leads to it, to a new case, and to how the framework works.
 - **Agents.** A case shows its team as a tree, with what each agent is doing. Select one to see its mission and its latest tasks. The tree needs the case's context deployed (`scripts/deploy.sh`); restart the command after a deploy.
+- **Open in a terminal.** A case shows the command that opens its conversation in a terminal, with a button to copy it: `cd <folder> && claude --resume <id>`, or `claude attach <id>` for a background session, which can be resumed only once it is stopped. There is none when the conversation that opened the case isn't known, as with cases already closed when the command started.
 - **Refresh.** Pages refresh on their own within a few seconds of a change.
 - **Closed cases.** One whose worktree was removed appears only when its branch is checked out or merged.
 

@@ -7,6 +7,13 @@
   <% if @case.context %><span><%= @case.context %></span><% end %>
   <span>Opened <%= time(@case.opened_at) %></span>
 </p>
+<% if (command = @case.terminal_command) %>
+  <div class="terminal">
+    <code><%= command %></code>
+    <button type="button" data-copy="<%= command %>" aria-label="Copy the command that opens this case in a terminal">Copy</button>
+    <span class="detail" role="status"></span>
+  </div>
+<% end %>
 <% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
 
 <div class="case" data-show="<%= @section %>">

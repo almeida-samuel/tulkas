@@ -195,14 +195,35 @@ class WebTest < Minitest::Test
     write "tasks/T001.json", {response: {human_requests: [{kind: "judgment", what: "Which one?", **content}]}}
   end
 
-  def opened_by(session)
-    folder = File.join(@state, "repositories/shop/openers")
-    FileUtils.mkdir_p(folder)
-    File.write(File.join(folder, "#{ID}.json"), JSON.generate(session:, folder: "/home/sam/shop"))
+  def opened_by(session, folder: "/home/sam/shop")
+    openers = File.join(@state, "repositories/shop/openers")
+    FileUtils.mkdir_p(openers)
+    File.write(File.join(openers, "#{ID}.json"), JSON.generate(session:, folder:))
   end
 
   def session(**values)
     add_sessions({id: "abc", sessionId: "s1", name: "Runs it", kind: "background", cwd: "/home/sam/shop", **values})
+  end
+
+  def test_a_case_shows_the_command_that_opens_it_in_a_terminal
+    write "tasks.json", []
+    get "/shop/cases/#{ID}"
+    refute_includes last_response.body, "data-copy"
+
+    opened_by "s1"
+    assert_equal "cd /home/sam/shop && claude --resume s1", the_case.terminal_command
+    session(kind: "interactive")
+    assert_equal "cd /home/sam/shop && claude --resume s1", the_case.terminal_command
+    session(state: "blocked")
+    assert_equal "cd /home/sam/shop && claude attach abc", the_case.terminal_command
+    get "/shop/cases/#{ID}"
+    assert_includes last_response.body, 'data-copy="cd /home/sam/shop &amp;&amp; claude attach abc"'
+  end
+
+  def test_the_terminal_command_quotes_its_folder
+    write "tasks.json", []
+    opened_by "s1", folder: "/home/sam/my shop; rm"
+    assert_equal "cd /home/sam/my\\ shop\\;\\ rm && claude --resume s1", the_case.terminal_command
   end
 
   def test_a_new_case_goes_to_the_host

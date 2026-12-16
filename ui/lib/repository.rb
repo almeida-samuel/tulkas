@@ -1,3 +1,4 @@
+require "shellwords"
 require_relative "case"
 
 module Tulkas
@@ -34,8 +35,9 @@ module Tulkas
 
     # Whether the session that opened a case can take an answer now, and that session if it is running.
     def conversation(case_id)
-      opener = JSON.parse(File.read("#{@openers}/#{case_id}.json"))
-      session = sessions.find { |item| item.session_id == opener["session"] }
+      opener = opener_of(case_id)
+      return [:unknown, nil] unless opener
+      session = session_of(opener)
       state =
         if session.nil? then :ready
         elsif session.needs_permission? then :needs_permission
@@ -44,11 +46,30 @@ module Tulkas
         else :in_terminal
         end
       [state, session]
-    rescue SystemCallError, JSON::ParserError
-      [:unknown, nil]
+    end
+
+    # What opens a case's conversation in a terminal, when it is known. Claude Code resumes a session
+    # only from the folder it ran in, and a background one only after it stops, so that one is attached.
+    def terminal_command(case_id)
+      opener = opener_of(case_id)
+      return unless opener
+      session = session_of(opener)
+      open = session&.background && session.id ? ["claude", "attach", session.id] : ["claude", "--resume", opener["session"]]
+      "cd #{Shellwords.escape(opener["folder"])} && #{Shellwords.join(open)}"
     end
 
     private
+
+    def opener_of(case_id)
+      opener = JSON.parse(File.read("#{@openers}/#{case_id}.json"))
+      opener if opener.is_a?(Hash) && opener["session"] && opener["folder"]
+    rescue SystemCallError, JSON::ParserError
+      nil
+    end
+
+    def session_of(opener)
+      sessions.find { |item| item.session_id == opener["session"] }
+    end
 
     # A worktree also holds older cases that were committed to its branch, so the same case can
     # appear more than once. Later entries win: copies in other worktrees, then the checkout,
