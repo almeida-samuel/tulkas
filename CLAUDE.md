@@ -38,7 +38,7 @@ This file covers the **framework**. The case protocol (how agents read and write
 
 Context organizational maps are still drafts, and fixed workflow templates and dynamic extensions are not started; both come after 1.0 (see [Roadmap and Future](#roadmap-and-future)).
 
-Cost and run time are measured with three benchmarks, each run unattended with a scripted operator (see [Benchmarks](#benchmarks); every run's numbers are in its `baseline.md`): `todo-card-sharing` (software-dev, the success path and one change after delivery), `todo-overdue-count` (software-dev, a red suite on the base branch, a plan sent back, and failed verification rounds), and `store-installment-escalation` (firearm-store, an escalation through the general manager to the operator). The latest change, the software-dev **direct change** (a change the operator states exactly after delivery skips the product revision pass, the architect, and a new plan approval), halved the cost of its change round. Two other changes cut permission denials in unattended runs from 65 to 2: role agents write files only through their file tools and run plain shell commands, and the benchmark's permission allowlist now covers the fixture's request command. Closing was then the largest remaining cost (folding the task files into `tasks.json` by hand took about a fifth of a run's time), so the fold now runs as one `jq` command, and closing takes under a minute.
+Cost and run time are measured with two benchmarks, each run unattended with a scripted operator (see [Benchmarks](#benchmarks); every run's numbers are in its `baseline.md`): `todo-card-sharing` (software-dev, the success path and one change after delivery), `todo-overdue-count` (software-dev, a red suite on the base branch, a plan sent back, and failed verification rounds). The latest change, the software-dev **direct change** (a change the operator states exactly after delivery skips the product revision pass, the architect, and a new plan approval), halved the cost of its change round. Two other changes cut permission denials in unattended runs from 65 to 2: role agents write files only through their file tools and run plain shell commands, and the benchmark's permission allowlist now covers the fixture's request command. Closing was then the largest remaining cost (folding the task files into `tasks.json` by hand took about a fifth of a run's time), so the fold now runs as one `jq` command, and closing takes under a minute.
 
 **Do not** create workflow templates or dynamic extensions until the user explicitly changes scope.
 
@@ -175,7 +175,7 @@ Shared context files (units, contracts, organization, mock data, human roles) st
 
 ### Persistence
 
-The local filesystem is the database, kept as inspectable folders. Layout (`docs/tulkas/` holds this repository's mock data and test cases; in a repository using the framework it is created by running cases):
+The local filesystem is the database, kept as inspectable folders. Layout (`docs/tulkas/` is created by running cases in a repository using the framework):
 
 ```text
 CLAUDE.md                   # framework guidance (this file)
@@ -273,7 +273,7 @@ A fixture is benchmark data for one context. The framework never reads it, and n
 
 ## Roadmap and Future
 
-**Scope of 1.0.** Version 1.0 is the framework concepts, the case protocol, and the Claude Code runtime adapter (pipeline stages 1 and 5), proven by the benchmarks: two contexts, the success path, a red base branch, a plan sent back, and an escalation up the reporting line to the operator. Fixed workflow templates and controlled dynamic extensions (stages 3 and 4) come after 1.0, as do the context organizational maps' reviews (stage 2), which each context tracks in its own `CLAUDE.md`.
+**Scope of 1.0.** Version 1.0 is the framework concepts, the case protocol, and the Claude Code runtime adapter (pipeline stages 1 and 5), proven by the benchmarks: the success path, a red base branch, a plan sent back, and failed verification rounds. Fixed workflow templates and controlled dynamic extensions (stages 3 and 4) come after 1.0, as do the context organizational maps' reviews (stage 2), which each context tracks in its own `CLAUDE.md`.
 
 **Next task:** decide with the user which of the post-1.0 items below comes first.
 
@@ -286,7 +286,7 @@ A fixture is benchmark data for one context. The framework never reads it, and n
 - Fixed workflow templates, and the rules for dynamic extensions: when an orchestrator may insert a step, and where in a template that is allowed.
 - **A second runtime: Kiro** (Amazon), chosen by the user as the next one after Claude Code. Not started. Findings below are from its documentation in December 2026, not from a trial:
   - *Fit.* Kiro has role files in Markdown (`.kiro/agents/`), skills, parallel subagents, and sessions that can be continued by ID. Differences to handle: skills listed for a role load on demand instead of being preloaded; a role with its own file doesn't get the steering files (our rules) unless it lists them; and with no person at the terminal, any action not allowed in advance is refused.
-  - *Plan.* (1) A trial outside the framework: convert only the roles one case needs and run the `store-installment-escalation` benchmark. (2) Keep `.claude/` as the single source and have `scripts/deploy.sh` generate the Kiro files; this needs the user's approval, since that script may only copy files today. (3) Add Kiro to the web interface (next item).
+  - *Plan.* (1) A trial outside the framework: convert only the roles one case needs and run the `todo-card-sharing` benchmark. (2) Keep `.claude/` as the single source and have `scripts/deploy.sh` generate the Kiro files; this needs the user's approval, since that script may only copy files today. (3) Add Kiro to the web interface (next item).
   - *To check in the trial.* Whether a case started in one runtime can continue in the other, since its state lives in files.
 - **Other tools in the web interface** (Kiro first, then Codex and similar ones). Showing a case depends only on its files, but finding sessions, starting cases, and sending answers call `claude` in `bin/tulkas`, and the agent tree reads the role files in `~/.claude`. A tool can be added only once it is a runtime that can run cases. Then: move those commands to one file per tool, show which tool runs each session, and let the operator choose one for a new case. Codex keeps its roles in TOML files, so they would need converting.
 

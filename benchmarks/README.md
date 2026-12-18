@@ -17,7 +17,6 @@ The fixture is the only place in this repository that holds application code. It
 |---|---|---|---|
 | [todo-card-sharing](todo-card-sharing/) | software-dev | Cardlist, a to-do application in plain Ruby (54 tests, well under a second) | Let a person share a card with other people; one change after delivery |
 | [todo-overdue-count](todo-overdue-count/) | software-dev | Cardlist, with the suite already red on `main` | Show how many cards are overdue; the operator sends the first plan back |
-| [store-installment-escalation](store-installment-escalation/) | firearm-store | The store's mock records (no code) | A quotation financed above the credit limit, escalated to the operator |
 
 ## Running One
 

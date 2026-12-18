@@ -87,10 +87,6 @@ Requires [Claude Code](https://code.claude.com) 2.1 or later and `git` (plus `gh
 
 Every case keeps its folder in `docs/tulkas/cases/<case-id>/`, committed with the case: its metadata, the request, the task list, the event log, and the documents (`artifacts/features|bugfixes|refactors|experience|prds|prps|audits/`).
 
-## Other Contexts
-
-Adding a context never requires changing the framework. This repository also holds a **mock firearm store** (`contexts/firearm-store/`), a fully simulated context with six departments, external parties, and mocked records, used to exercise a wide variety of interactions. Its scenarios are in [`contexts/firearm-store/test-scenarios.md`](contexts/firearm-store/test-scenarios.md).
-
 ## Repository Layout
 
 ```text
@@ -110,8 +106,6 @@ contexts/
     units/                    # product, engineering, quality, release-ops (inactive)
     interaction-contracts/    # engineering-change, verification, provider-inquiry
     repository-requirements.md  # what a repository's CLAUDE.md must provide
-  firearm-store/              # the mock store context
-docs/tulkas/                  # case data and mock records of this repository's test runs
 runtimes/
   claude-code/README.md       # how the framework maps onto Claude Code
 ```
@@ -129,4 +123,4 @@ runtimes/
 
 ## Status
 
-Version `1.0.0`: the framework concepts, the case protocol, and the Claude Code runtime adapter, proven by three unattended benchmarks over two contexts (`benchmarks/`). The software-dev and firearm-store organizational maps are still drafts; software-dev has also run real cases, a multi-screen refactor in a Rails repository and a small bugfix, whose lessons shaped the cost controls and the `small` size class. Not built yet: workflow templates, a task budget per case, resuming an open case after `/clear`, the Release/Ops team, and adapters for other runtimes.
+Version `1.0.0`: the framework concepts, the case protocol, and the Claude Code runtime adapter, proven by unattended benchmarks (`benchmarks/`). The software-dev organizational map is still a draft; software-dev has also run real cases, a multi-screen refactor in a Rails repository and a small bugfix, whose lessons shaped the cost controls and the `small` size class. Not built yet: workflow templates, a task budget per case, resuming an open case after `/clear`, the Release/Ops team, and adapters for other runtimes.
