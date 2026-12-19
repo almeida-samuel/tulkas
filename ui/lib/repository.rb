@@ -6,8 +6,10 @@ module Tulkas
   class Repository
     CASES = "docs/tulkas/cases"
     WORKTREES = ".tulkas/worktrees"
+    # Names the sessions `tulkas web` starts for a case (SESSION_PREFIX in bin/tulkas).
+    CASE_SESSION = "Tulkas: "
 
-    attr_reader :name, :location, :sessions, :context
+    attr_reader :name, :location, :context
 
     def initialize(root, name:, location:, sessions: [], context: "", openers: nil)
       @root = root
@@ -25,6 +27,16 @@ module Tulkas
     end
 
     def open_cases = cases.reject(&:closed?)
+
+    # A session started here for a case asks the operator only through that case. Once the repository
+    # has no open case, it has nothing left to ask: its case was closed, perhaps from another session
+    # or on a branch not checked out here.
+    def sessions
+      @shown_sessions ||= @sessions.map do |session|
+        next session unless session.status == "waiting-for-you" && session.name.start_with?(CASE_SESSION) && open_cases.empty?
+        session.with(status: "idle")
+      end
+    end
 
     def closed_cases = cases.select(&:closed?)
 

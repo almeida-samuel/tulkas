@@ -68,6 +68,14 @@ class WebTest < Minitest::Test
     assert_equal ["shop", "lab"], workspace.repositories.map(&:name)
   end
 
+  def test_a_case_session_waits_only_while_the_repository_has_an_open_case
+    add_sessions({id: "abc", name: "Tulkas: Fix the cart", kind: "background", state: "blocked", cwd: "/home/sam/shop"},
+      {id: "def", name: "Mine", kind: "background", state: "blocked", cwd: "/home/sam/shop"})
+    assert_equal %w[idle waiting-for-you], workspace.find("shop").sessions.map(&:status)
+    write "tasks.json", [{id: "T001", role: "maker", type: "work", status: "running"}]
+    assert_equal %w[waiting-for-you waiting-for-you], workspace.find("shop").sessions.map(&:status)
+  end
+
   def test_nothing_running
     FileUtils.rm_r(File.join(@state, "repositories", "shop"))
     get "/"
