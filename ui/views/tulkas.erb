@@ -1,0 +1,45 @@
+<% @title = "Conversation" %>
+<% chat = settings.workspace.chat %>
+<div class="narrow chat">
+  <div class="heading">
+    <h1>Tulkas</h1>
+    <% if chat.started? %>
+      <form class="inline" method="post" action="/-/tulkas/new">
+        <button class="quiet" data-turbo-submits-with="Clearing…">New conversation</button>
+      </form>
+    <% end %>
+  </div>
+  <p class="detail">Claude Code in the Tulkas repository<% if (folder = ENV["TULKAS_ROOT"]) %>, <code><%= home_path(folder) %></code><% end %>. Ask about the framework, your contexts, or your cases.</p>
+
+  <% if chat.messages.any? %>
+    <ol class="messages">
+      <% chat.messages.each do |message| %>
+        <li class="message from-<%= message.from %>">
+          <span class="visually-hidden"><%= message.from == "you" ? "You" : "Claude" %>:</span>
+          <% if message.from == "claude" %><div class="said"><%== markdown(message.text) %></div><% else %><p class="text"><%= message.text %></p><% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+
+  <p class="chat-status" role="status">
+    <% if chat.needs_permission? %>
+      Claude needs a permission. Open the conversation in a terminal: <code>claude attach <%= chat.session.id %></code>
+    <% elsif chat.busy? %>
+      Claude is answering…
+    <% elsif chat.started? && chat.messages.empty? %>
+      Starting…
+    <% end %>
+  </p>
+
+  <% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
+  <form id="chat" method="post" action="/-/tulkas"<%== " data-unsent" if @error %>>
+    <label><span class="visually-hidden">Message</span>
+      <textarea name="message" rows="3" required maxlength="<%= Tulkas::App::MAX_TEXT %>" placeholder="<%= chat.started? ? "Reply" : "What do you want to ask?" %>"><%= params[:message] if @error %></textarea>
+    </label>
+    <div class="actions">
+      <button data-turbo-submits-with="Sending…">Send</button>
+      <span class="detail">It runs in the background on this computer.</span>
+    </div>
+  </form>
+</div>

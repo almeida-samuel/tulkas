@@ -23,7 +23,8 @@ Open the address the terminal shows, with its key. The browser remembers the key
 The terminal also shows the repositories, and the latest activity until you press Ctrl+C. Without `--port` it uses 4747, or the next free port. The first start builds the image, and so does the first start after `ui/` changes.
 
 - **Which repositories.** Those of the sessions `claude agents --json` lists with a running process, checked every 3 seconds, plus the one you are in if it has cases. A repository stays listed until you stop the command, even if its session ends.
-- **Menu.** On the left, every case: those waiting for you first, then the ones in progress, idle, and closed. On a phone the menu is the first page, and a bar at the bottom leads to it, to a new case, and to how the framework works.
+- **Menu.** On the left, every case: those waiting for you first, then the ones in progress, idle, and closed. On a phone the menu is the first page, and a floating bar of icons at the bottom leads to the Tulkas conversation (the praying hands), to the menu (the list), to a new case (the plus), and to how the framework works (the question mark).
+- **Pray to Tulkas.** A conversation with Claude Code in the Tulkas repository (the one `tulkas` was installed from), to ask about the framework, a context, or your cases. It runs in the background like a case, and the page shows what you wrote and what Claude answered, without its tool calls. While Claude answers, write your next message and send it when it stops. "New conversation" starts over; the earlier one stays in Claude Code (`claude agents`). Only Claude Code for now: other tools can be added once they can run cases.
 - **Agents.** A case shows its team as a tree, with what each agent is doing. Select one to see its mission and its latest tasks. The tree needs the case's context deployed (`scripts/deploy.sh`); restart the command after a deploy.
 - **Open in a terminal.** A case shows the command that opens its conversation in a terminal, with a button to copy it: `cd <folder> && claude --resume <id>`, or `claude attach <id>` for a background session, which can be resumed only once it is stopped. There is none when the conversation that opened the case isn't known, as with cases already closed when the command started.
 - **Refresh.** Pages refresh on their own within a few seconds of a change.
@@ -57,7 +58,8 @@ The terminal then also shows the tunnel's address with the key. Open that one on
 The container can't see the host's sessions or run Claude Code, and Docker can't add a folder to a running container. So `bin/tulkas` stays on the host and, every second:
 
 1. copies the case folders (nothing else) of each repository to `~/.cache/tulkas/`. With the deployed role files, copied once at the start, this is all the container can read;
-2. carries out the requests the page left as files: start a case, or answer one.
+2. copies the Tulkas conversation's messages from its transcript in `~/.claude/projects/`, when it grew;
+3. carries out the requests the page left as files: start a case, answer one, send a message in the Tulkas conversation, or start a new conversation.
 
 The copy is deleted when the command stops. `lib/workspace.rb` describes its layout. The session that opened a case is the one whose transcript, in `~/.claude/projects/`, wrote the case's `request.md`. Claude Code doesn't promise that format; if it changes, answers start a new conversation instead of continuing the old one.
 
@@ -67,7 +69,7 @@ The page can start Claude Code on this computer, so:
 
 - It opens only with the key, kept in `~/.cache/tulkas/key`. Delete that file to get a new one.
 - The port is published to this computer only, other host names are refused unless you allow them, and so are forms sent from other sites.
-- The container sees only the copied case and role files, read-only. It can ask for nothing but the two requests above, in a repository listed on the page. Your text reaches Claude as the request or the answer, never as a command-line option.
+- The container sees only the copied case and role files and the conversation's messages, read-only. It can ask for nothing but the requests above: a case's in a repository listed on the page, the conversation's in the Tulkas repository. Your text reaches Claude as the request, the answer, or the message, never as a command-line option.
 - Text from case files is always escaped.
 
 ## Code
@@ -76,7 +78,7 @@ The page can start Claude Code on this computer, so:
 |---|---|
 | `../bin/tulkas` | The command: finds the sessions, copies their cases, runs Claude Code, and runs the container |
 | `server.rb` | Starts the web server and the terminal screen |
-| `lib/workspace.rb` | The repositories and their sessions |
+| `lib/workspace.rb` | The repositories, their sessions, and the Tulkas conversation |
 | `lib/repository.rb` | Finds one repository's cases, in the checkout and in worktrees |
 | `lib/case.rb` | Reads one case, in the current and the pre-1.0 format |
 | `lib/team.rb` | Reads a context's role files: who reports to whom |
@@ -84,7 +86,7 @@ The page can start Claude Code on this computer, so:
 | `lib/live_updates.rb` | Watches for changes and tells open pages to refresh |
 | `lib/status_screen.rb` | The terminal screen |
 | `lib/access.rb` | Lets in only browsers that have the key |
-| `lib/host_requests.rb` | Asks the host to start or answer a case |
+| `lib/host_requests.rb` | Asks the host to start or answer a case, or to send a message in the Tulkas conversation |
 | `lib/app.rb`, `lib/helpers.rb`, `views/`, `public/` | The pages |
 
 `public/turbo.min.js` is [Turbo](https://turbo.hotwired.dev) 8.0.23 (MIT license), and `public/archivo.woff2` is the Latin part of [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License, `public/archivo-license.txt`), both copied as published.

@@ -51,6 +51,22 @@ module Tulkas
       @error ? [422, erb(:new_case)] : redirect(to(repository_path(repository)), 303)
     end
 
+    get "/-/tulkas" do
+      erb :tulkas
+    end
+
+    post "/-/tulkas" do
+      text = submitted(:message)
+      @error = "Write a message." if text.empty?
+      @error ||= run { settings.host_requests.chat(text:) }
+      @error ? [422, erb(:tulkas)] : redirect(to("/-/tulkas"), 303)
+    end
+
+    post "/-/tulkas/new" do
+      @error = run { settings.host_requests.new_chat }
+      @error ? [422, erb(:tulkas)] : redirect(to("/-/tulkas"), 303)
+    end
+
     get "/-/how-it-works" do
       @contexts = settings.workspace.contexts
       @context = @contexts.include?(params[:team]) ? params[:team] : @contexts.first

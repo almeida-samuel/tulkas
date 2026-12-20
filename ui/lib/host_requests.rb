@@ -21,6 +21,16 @@ module Tulkas
       send_request(action: "answer", repository: item.repository.name, case: item.id, text:, end_terminal:)
     end
 
+    # A message in the Tulkas conversation, which starts it when there is none.
+    def chat(text:)
+      send_request(action: "chat", text:)
+    end
+
+    # The next message starts a new conversation.
+    def new_chat
+      send_request(action: "new-chat")
+    end
+
     private
 
     def send_request(request)

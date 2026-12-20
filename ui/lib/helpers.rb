@@ -45,6 +45,12 @@ module Tulkas
       end
     end
 
+    # A host folder, with the home folder as ~.
+    def home_path(path)
+      home = ENV["TULKAS_HOME"].to_s
+      !home.empty? && path.to_s.start_with?("#{home}/") ? path.sub(home, "~") : path.to_s
+    end
+
     def role_name(id)
       (@tree && @tree.name_of(id)) || humanize(id)
     end

@@ -14,6 +14,8 @@ module Tulkas
   #   repositories/<name>/context the context its cases use by default, if it sets one
   #   repositories/<name>/files/  a copy of its case folders
   #   repositories/<name>/openers/<case-id>.json  the session that opened a case, when it is known
+  #   chat/session.json           the Tulkas conversation's session, once it started
+  #   chat/messages.json          its messages, as [{from: "you" | "claude", text, at}]
   class Workspace
     # `unfinished` is a session whose turn is over while something it started still runs: usually a
     # forgotten shell, but it can be another agent.
@@ -22,6 +24,16 @@ module Tulkas
 
       def needs_permission? = status == "needs-permission"
     end
+
+    # The conversation on the Tulkas tab. `session` is nil when it isn't running.
+    Chat = Data.define(:session_id, :messages, :session) do
+      def started? = !session_id.nil?
+
+      def busy? = session&.busy? || false
+
+      def needs_permission? = session&.needs_permission? || false
+    end
+    Message = Data.define(:from, :text, :at)
 
     def initialize(root, home: nil)
       @root = root
@@ -47,6 +59,16 @@ module Tulkas
 
     def contexts
       read("contexts").to_s.split("\n")
+    end
+
+    def chat
+      id = parse(read("chat/session.json"), {})["session"]
+      id = nil unless id.is_a?(String) && !id.empty?
+      messages = Array(parse(read("chat/messages.json"), [])).filter_map do |item|
+        next unless item.is_a?(Hash) && %w[you claude].include?(item["from"]) && item["text"].is_a?(String)
+        Message.new(from: item["from"], text: item["text"], at: (Time.iso8601(item["at"]) rescue nil))
+      end
+      Chat.new(session_id: id, messages: id ? messages : [], session: id && sessions.find { |session| session.session_id == id })
     end
 
     def team(context)
@@ -95,6 +117,12 @@ module Tulkas
       elsif session["state"] == "blocked" then "waiting-for-you"
       else "idle"
       end
+    end
+
+    def parse(text, fallback)
+      text ? JSON.parse(text) : fallback
+    rescue JSON::ParserError
+      fallback
     end
 
     def shorten(path)

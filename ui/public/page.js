@@ -44,3 +44,12 @@ addEventListener("click", async (event) => {
   }
   setTimeout(() => { status.textContent = "" }, 4000)
 })
+
+// The Tulkas conversation opens at its latest message, and follows new ones.
+let shown = 0
+const follow = () => {
+  const count = document.querySelectorAll(".message").length
+  if (count && count !== shown) document.getElementById("chat")?.scrollIntoView({ block: "end" })
+  shown = count
+}
+for (const name of ["turbo:load", "turbo:render", "turbo:morph"]) addEventListener(name, follow)

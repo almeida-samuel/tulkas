@@ -2,8 +2,9 @@
 # The tulkas command. `tulkas web` shows the cases of every repository with a running Claude Code
 # session, and starts and answers cases. The page runs in the Docker image built from ui/. This
 # script stays on the host, because only the host can see and run Claude Code: it keeps a copy of
-# the case files up to date (that and the deployed role files are all the container can read), and
-# carries out the two requests the page can make (start a case, answer a case).
+# the case files and of the Tulkas conversation up to date (that and the deployed role files are all
+# the container can read), and carries out the requests the page can make (start a case, answer a
+# case, talk in the Tulkas conversation).
 #
 # Usage: tulkas web [--port <port>] [folder...]
 #        tulkas version | help
@@ -22,6 +23,7 @@ CLAUDE_FOLDER="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 BACKGROUND_SETTINGS='{"worktree":{"bgIsolation":"none"}}'
 # Marks the sessions started here, so they stay listed while they wait without a process.
 SESSION_PREFIX="Tulkas: "
+CHAT_NAME="${SESSION_PREFIX}conversation"
 
 usage() {
   cat <<'USAGE'
@@ -287,6 +289,67 @@ answer_case() {
   fi
 }
 
+# The conversation on the page's Tulkas tab: a background Claude Code session in this repository.
+# chat/session.json names it, and chat/messages.json holds what the page shows of it.
+chat() {
+  local text="$1" session live since
+  [ -n "$text" ] || { MESSAGE="The message is empty."; return 1; }
+  mkdir -p "$STATE/chat"
+  if [ ! -f "$STATE/chat/session.json" ]; then
+    since="$(($(date +%s) * 1000 - 1000))"   # so an earlier conversation is never taken for this one
+    run_in_background "$ROOT" --bg --name "$CHAT_NAME" --settings "$BACKGROUND_SETTINGS" --disallowedTools=AskUserQuestion -- "$text" || return 1
+    session="$(claude agents --json --all </dev/null 2>/dev/null | jq -r --arg name "$CHAT_NAME" --argjson since "$since" \
+      '[.[] | select(.name == $name and .startedAt >= $since)] | max_by(.startedAt) // empty | .sessionId')" || true
+    [ -n "$session" ] || { MESSAGE="The conversation started, but its session could not be found."; return 1; }
+    jq -n --arg session "$session" '{session: $session}' > "$STATE/chat/session.json"
+    CHANGED=1
+    return 0
+  fi
+
+  session="$(jq -r .session "$STATE/chat/session.json")"
+  chat_now() { claude agents --json --all </dev/null 2>/dev/null | jq -c --arg id "$session" '[.[] | select(.sessionId == $id)][0] // {}'; }
+  live="$(chat_now)" && [ -n "$live" ] || { MESSAGE="Claude Code's sessions could not be read."; return 1; }
+  if jq -e '.waitingFor' <<< "$live" >/dev/null; then
+    MESSAGE="Claude needs a permission. Open the conversation in a terminal: claude attach $(jq -r .id <<< "$live")"; return 1
+  elif jq -e '.state == "working" or .state == "running" or (.status == "busy" and (.kind != "background" or (.state != "done" and .state != "blocked")))' <<< "$live" >/dev/null; then
+    MESSAGE="Claude is still answering. Send this when it stops."; return 1
+  fi
+  if jq -e '.pid' <<< "$live" >/dev/null; then
+    claude stop "$(jq -r .id <<< "$live")" </dev/null >/dev/null 2>&1 || { MESSAGE="The conversation could not be continued."; return 1; }
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      jq -e '.pid' <<< "$(chat_now)" >/dev/null || break
+      sleep 0.5
+    done
+  fi
+  run_in_background "$ROOT" --resume "$session" --bg -- "$text"
+}
+
+# The next message starts a new conversation. The old one stays in Claude Code.
+new_chat() {
+  rm -f "$STATE/chat/session.json" "$STATE/chat/messages.json" "$STATE/chat/size"
+  CHANGED=1
+}
+
+# Copies the conversation's messages from its transcript, which only grows, whenever it grew: what
+# the operator wrote and what Claude answered, without tools, thinking, or Claude Code's own notes.
+copy_chat() {
+  local session file size
+  [ -f "$STATE/chat/session.json" ] || return 0
+  session="$(jq -r '.session // ""' "$STATE/chat/session.json" 2>/dev/null)" || return 0
+  file="$CLAUDE_FOLDER/projects/$(printf '%s' "$ROOT" | LC_ALL=C tr -c 'A-Za-z0-9' '-')/$session.jsonl"
+  [ -f "$file" ] || return 0
+  size="$(wc -c < "$file" | tr -d ' ')"
+  [ "$size" != "$(cat "$STATE/chat/size" 2>/dev/null)" ] || return 0
+  jq -sc '[.[] | select(.isSidechain != true and .isMeta != true)
+    | if .type == "user" and (.message.content | type) == "string" then {from: "you", text: .message.content, at: .timestamp}
+      elif .type == "assistant" then {from: "claude", text: ([.message.content[]? | objects | select(.type == "text") | .text] | join("\n\n")), at: .timestamp}
+      else empty end
+    | select(.text != "" and (.from == "claude" or (.text | startswith("<") | not)))]' "$file" > "$STATE/chat/messages.tmp" 2>/dev/null || return 0
+  mv "$STATE/chat/messages.tmp" "$STATE/chat/messages.json"
+  printf '%s' "$size" > "$STATE/chat/size"
+  CHANGED=1
+}
+
 # The container leaves one file per request. Nothing in it is trusted: it can only name a repository
 # shown here, and its text always reaches Claude as the request or the answer, never as an option.
 handle_requests() {
@@ -298,7 +361,11 @@ handle_requests() {
     name="$(jq -r '.repository // ""' "$file" 2>/dev/null || true)"
     text="$(jq -r '.text // ""' "$file" 2>/dev/null || true)"
     MESSAGE="" ok=false
-    if [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$STATE/repositories/$name/path" ]; then
+    if [ "$action" = chat ]; then
+      chat "$text" && ok=true
+    elif [ "$action" = new-chat ]; then
+      new_chat && ok=true
+    elif [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$STATE/repositories/$name/path" ]; then
       case "$action" in
         start) start_case "$(cat "$STATE/repositories/$name/path")" "$(jq -r '.context // ""' "$file")" "$text" && ok=true ;;
         answer) answer_case "$STATE/repositories/$name" "$(jq -r '.case // ""' "$file")" "$text" "$(jq -r '.end_terminal == true' "$file")" && ok=true ;;
@@ -347,6 +414,7 @@ watch_repositories() {
     handle_requests
     [ $((second % SESSIONS_EVERY)) -ne 0 ] || read_sessions
     if [ $((second % CHECKSUM_EVERY)) -eq 0 ]; then copy_cases --checksum; else copy_cases; fi
+    copy_chat
     [ $((second % SESSIONS_EVERY)) -ne 0 ] || find_openers
     publish_changes
   done
@@ -427,6 +495,7 @@ web() {
     --user "$(id -u):$(id -g)" \
     --env "TULKAS_VERSION=$VERSION" \
     --env "TULKAS_HOME=$HOME" \
+    --env "TULKAS_ROOT=$ROOT" \
     --env "TULKAS_PORT=$port" \
     --env "TULKAS_HOSTS=$(allowed_hosts)" \
     --env "TULKAS_KEY=$(access_key "$cache")" \

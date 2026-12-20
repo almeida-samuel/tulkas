@@ -185,6 +185,10 @@ class WebTest < Minitest::Test
 
     def answer_case(item, **options) = record(:answer, item.id, options)
 
+    def chat(**options) = record(:chat, options)
+
+    def new_chat = record(:new_chat)
+
     def record(*call)
       calls << call
       result
@@ -232,6 +236,66 @@ class WebTest < Minitest::Test
     write "tasks.json", []
     opened_by "s1", folder: "/home/sam/my shop; rm"
     assert_equal "cd /home/sam/my\\ shop\\;\\ rm && claude --resume s1", the_case.terminal_command
+  end
+
+  def chat(session: "c1", messages: [])
+    FileUtils.mkdir_p(File.join(@state, "chat"))
+    File.write(File.join(@state, "chat/session.json"), JSON.generate(session:)) if session
+    File.write(File.join(@state, "chat/messages.json"), JSON.generate(messages))
+  end
+
+  def test_the_tulkas_conversation_starts_empty
+    get "/-/tulkas"
+    assert last_response.ok?
+    assert_includes last_response.body, "What do you want to ask?"
+    refute_includes last_response.body, "New conversation"
+    assert_includes last_response.body, 'href="/-/tulkas" aria-label="Pray to Tulkas" title="Pray to Tulkas" aria-current="page"'
+  end
+
+  def test_the_tulkas_conversation_shows_its_messages_escaped
+    chat messages: [{from: "you", text: "<b>Hi</b>", at: "2026-12-20T10:00:00Z"}, {from: "claude", text: "**Hello** <script>x</script>"},
+      {from: "tool", text: "Tool output"}, {from: "claude", text: 7}]
+    get "/-/tulkas"
+    assert_includes last_response.body, "&lt;b&gt;Hi&lt;/b&gt;"
+    assert_includes last_response.body, "<strong>Hello</strong>"
+    refute_includes last_response.body, "<script>x"
+    refute_includes last_response.body, "Tool output"
+    assert_includes last_response.body, "New conversation"
+  end
+
+  def test_messages_of_an_earlier_conversation_are_not_shown
+    chat session: nil, messages: [{from: "you", text: "Old question"}]
+    get "/-/tulkas"
+    refute_includes last_response.body, "Old question"
+  end
+
+  def test_the_tulkas_conversation_says_when_claude_is_answering_or_needs_a_permission
+    chat messages: [{from: "you", text: "Hi"}]
+    add_sessions({id: "abc", sessionId: "c1", name: "Tulkas: conversation", kind: "background", status: "busy", state: "working", cwd: "/home/sam/tulkas"})
+    get "/-/tulkas"
+    assert_includes last_response.body, "Claude is answering"
+    add_sessions({id: "abc", sessionId: "c1", name: "Tulkas: conversation", kind: "background", waitingFor: "permission", cwd: "/home/sam/tulkas"})
+    get "/-/tulkas"
+    assert_includes last_response.body, "claude attach abc"
+  end
+
+  def test_a_message_and_a_new_conversation_go_to_the_host
+    calls = host.calls
+    post "/-/tulkas", message: " "
+    assert_equal 422, last_response.status
+    post "/-/tulkas", message: "How\r\ndo cases work? "
+    assert_equal 303, last_response.status
+    post "/-/tulkas/new"
+    assert_equal 303, last_response.status
+    assert_equal [[:chat, {text: "How\ndo cases work?"}], [:new_chat]], calls
+  end
+
+  def test_a_message_the_host_refused_is_kept
+    host(ok: false, message: "Claude is still answering. Send this when it stops.")
+    post "/-/tulkas", message: "Next question"
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, "Claude is still answering"
+    assert_includes last_response.body, "Next question</textarea>"
   end
 
   def test_a_new_case_goes_to_the_host
