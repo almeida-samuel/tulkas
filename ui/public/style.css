@@ -287,7 +287,7 @@ button:disabled { background: var(--line); color: var(--soft); cursor: default; 
   .home .menu { display: flex; position: static; height: auto; }
   .menu-how { display: none; }
   .brand img { width: min(100%, 260px); margin: 0 auto; }
-  main { padding: 16px 16px 40px; gap: 12px; }
+  main { padding: 16px 16px 124px; gap: 12px; }
   h1 { font-size: 28px; }
   .how { gap: 40px; }
   .how h1 { font-size: 36px; }
@@ -301,10 +301,10 @@ button:disabled { background: var(--line); color: var(--soft); cursor: default; 
   .switch a[aria-current] { background: var(--panel); }
   .case:not([data-show=questions]) .questions, .case:not([data-show=agents]) .case-agents, .case:not([data-show=details]) .details { display: none; }
   .columns, .column { display: contents; }
-  .bottom-bar { position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--menu); }
+  .bottom-bar { position: fixed; left: 16px; right: 16px; bottom: calc(30px + env(safe-area-inset-bottom, 0px)); z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-radius: 14px; background: var(--menu); box-shadow: 0 8px 28px rgb(15 26 46 / .28); }
   .bottom-bar a { min-height: 60px; display: grid; place-items: center; border-top: 3px solid transparent; color: var(--menu-soft); font-size: 15px; font-weight: 600; text-decoration: none; }
   .bottom-bar a[aria-current] { border-color: var(--gold); color: var(--menu-ink); }
-  .agent-card { inset: auto 16px 72px; width: auto; max-height: 45vh; }
+  .agent-card { inset: auto 16px calc(102px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: 45vh; }
   dl.data, dl.data dl.data, .events li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   dl.data > dd { margin-bottom: 8px; }
 }
