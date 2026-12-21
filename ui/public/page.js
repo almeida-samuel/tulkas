@@ -31,6 +31,21 @@ addEventListener("input", (event) => {
 })
 for (const name of ["turbo:load", "turbo:render", "turbo:morph"]) addEventListener(name, showAllProgress)
 
+// A chosen option is unchosen by choosing it again (by click or the space bar), so a radio choice can be taken back.
+let wasChecked = null
+const remember = (event) => {
+  const radio = event.target.closest(".answer-form .option")?.querySelector("input[type=radio]")
+  wasChecked = radio?.checked ? radio : null
+}
+addEventListener("pointerdown", remember)
+addEventListener("keydown", (event) => { if (event.key === " ") remember(event); else wasChecked = null })
+addEventListener("click", (event) => {
+  if (!event.target.matches("input[type=radio]") || event.target !== wasChecked) return
+  wasChecked = null
+  event.target.checked = false
+  event.target.dispatchEvent(new Event("input", { bubbles: true }))
+})
+
 // Copies the command that opens a case in a terminal.
 addEventListener("click", async (event) => {
   const button = event.target.closest("[data-copy]")
