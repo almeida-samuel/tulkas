@@ -7,6 +7,7 @@
 <dl class="fields">
   <div><dt>Type</dt><dd><%= humanize(@task["type"]) %></dd></div>
   <div><dt>Attempt</dt><dd><%= @task["attempt"] || 1 %></dd></div>
+  <% if (fill = @case.context_use.of_task(@task["id"])) %><div><dt>Context window</dt><dd<%== %( class="full") if fill.high? %>>At most <%= fill_text(fill) %></dd></div><% end %>
   <% if @task["contract"] %><div><dt>Contract</dt><dd><%= humanize(@task["contract"]) %></dd></div><% end %>
   <% {"parent" => "Requested by", "resumes" => "Continues", "continued_by" => "Continued by"}.each do |field, label| %>
     <% if @task[field] %><div><dt><%= label %></dt><dd><a href="<%= task_path(@case, @task[field]) %>"><%= @task[field] %></a></dd></div><% end %>

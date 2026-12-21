@@ -4,7 +4,7 @@
       <a class="row" href="<%= case_path(item) %>">
         <span class="row-main">
           <strong><%= item.title %></strong>
-          <span class="detail"><%= [item.context, plural(item.tasks.size, "task"), "last activity #{ago(item.last_activity_at)}"].compact.join(" · ") %></span>
+          <span class="detail"><%= [item.context, plural(item.tasks.size, "task"), ("context over #{(Tulkas::ContextUse::HIGH * 100).round}%" if !item.closed? && item.full_contexts.any?), "last activity #{ago(item.last_activity_at)}"].compact.join(" · ") %></span>
         </span>
         <%== status_badge(item.status) %>
       </a>

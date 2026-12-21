@@ -26,6 +26,7 @@ The terminal also shows the repositories, and the latest activity until you pres
 - **Menu.** On the left, every case: those waiting for you first, then the ones in progress, idle, and closed. On a phone the menu is the first page, and a floating bar of icons at the bottom leads to the Tulkas conversation (the praying hands), to the menu (the list), to a new case (the plus), and to how the framework works (the question mark).
 - **Pray to Tulkas.** A conversation with Claude Code in the Tulkas repository (the one `tulkas` was installed from), to ask about the framework, a context, or your cases. It runs in the background like a case, and the page shows what you wrote and what Claude answered, without its tool calls. While Claude answers, write your next message and send it when it stops. "New conversation" starts over; the earlier one stays in Claude Code (`claude agents`). Only Claude Code for now: other tools can be added once they can run cases.
 - **Agents.** A case shows its team as a tree, with what each agent is doing. Select one to see its mission and its latest tasks. The tree needs the case's context deployed (`scripts/deploy.sh`); restart the command after a deploy.
+- **Context windows.** How full each agent's context window got, read from Claude Code's transcripts: the share of the window at its fullest, on each task, in the agent's card, and in the case's details, with the dispatcher's too. Anything over 60% is marked in gold, the case shows a warning naming it, and the case list says "context over 60%". The window comes from the model's name (`lib/context_use.rb`); set `TULKAS_CONTEXT_WINDOW=<tokens>` before `tulkas web` to use one size for every model. A model it doesn't know shows tokens only. It needs the session that runs the case, as for answers below, and a case continued in a new conversation shows that one's dispatcher.
 - **Open in a terminal.** A case shows the command that opens its conversation in a terminal, with a button to copy it: `cd <folder> && claude --resume <id>`, or `claude attach <id>` for a background session, which can be resumed only once it is stopped. There is none when the conversation that opened the case isn't known, as with cases already closed when the command started.
 - **Refresh.** Pages refresh on their own within a few seconds of a change.
 - **Closed cases.** One whose worktree was removed appears only when its branch is checked out or merged.
@@ -59,7 +60,8 @@ The container can't see the host's sessions or run Claude Code, and Docker can't
 
 1. copies the case folders (nothing else) of each repository to `~/.cache/tulkas/`. With the deployed role files, copied once at the start, this is all the container can read;
 2. copies the Tulkas conversation's messages from its transcript in `~/.claude/projects/`, when it grew;
-3. carries out the requests the page left as files: start a case, answer one, send a message in the Tulkas conversation, or start a new conversation.
+3. every 3 seconds, sums up how full the context of each case's dispatcher and agents got, from their transcripts, when they grew: only the model and token counts (each reply's input, read from cache or not), never what they say;
+4. carries out the requests the page left as files: start a case, answer one, send a message in the Tulkas conversation, or start a new conversation.
 
 The copy is deleted when the command stops. `lib/workspace.rb` describes its layout. The session that opened a case is the one whose transcript, in `~/.claude/projects/`, wrote the case's `request.md`. Claude Code doesn't promise that format; if it changes, answers start a new conversation instead of continuing the old one.
 
@@ -69,7 +71,7 @@ The page can start Claude Code on this computer, so:
 
 - It opens only with the key, kept in `~/.cache/tulkas/key`. Delete that file to get a new one.
 - The port is published to this computer only, other host names are refused unless you allow them, and so are forms sent from other sites.
-- The container sees only the copied case and role files and the conversation's messages, read-only. It can ask for nothing but the requests above: a case's in a repository listed on the page, the conversation's in the Tulkas repository. Your text reaches Claude as the request, the answer, or the message, never as a command-line option.
+- The container sees only the copied case and role files, the conversation's messages, and the context-window counts, read-only. It can ask for nothing but the requests above: a case's in a repository listed on the page, the conversation's in the Tulkas repository. Your text reaches Claude as the request, the answer, or the message, never as a command-line option.
 - Text from case files is always escaped.
 
 ## Code

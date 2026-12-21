@@ -50,6 +50,10 @@ main > *, main section { min-width: 0; }
 .terminal button { min-height: 44px; padding: 0 20px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .error { padding: 12px 16px; border: 1px solid var(--bad); border-radius: 8px; color: var(--bad); }
+.warning { padding: 12px 16px; border: 1px solid var(--gold-edge); border-radius: 8px; background: var(--gold-soft); color: var(--gold-text); }
+.full { color: var(--gold-text); font-weight: 600; }
+.agent.is-full { border-color: var(--gold-edge); }
+.agent .fill { font-weight: 700; color: var(--gold-text); }
 
 /* Menu */
 .menu { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; background: var(--menu); color: var(--menu-ink); }

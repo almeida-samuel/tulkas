@@ -15,6 +15,10 @@
   </div>
 <% end %>
 <% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
+<% if @case.full_contexts.any? %>
+  <p class="warning">Context window over <%= (Tulkas::ContextUse::HIGH * 100).round %>%:
+    <%= @case.full_contexts.map { |role, task_id, fill| "#{role ? "#{role_name(role)} (#{task_id})" : "the dispatcher"}, #{fill.percent}%" }.join("; ") %>.</p>
+<% end %>
 
 <div class="case" data-show="<%= @section %>">
   <nav class="switch" aria-label="Case view">
@@ -62,6 +66,14 @@
         <div class="request" tabindex="0" role="region" aria-label="Your request"><%== markdown(@case.request) %></div>
         <% if @case.branch %><h2>Branch</h2><p class="code"><%= @case.branch %></p><% end %>
         <% if @case.tokens.positive? %><h2>Tokens</h2><p><%= number(@case.tokens) %></p><% end %>
+        <% use = @case.context_use %>
+        <% if use.any? %>
+          <h2>Context windows</h2>
+          <% if use.dispatcher %><p<%== %( class="full") if use.dispatcher.high? %>>Dispatcher: at most <%= fill_text(use.dispatcher) %><% if use.dispatcher.now_percent && use.dispatcher.now < use.dispatcher.peak %>, <%= use.dispatcher.now_percent %>% now<% end %></p><% end %>
+          <% if (fullest = use.runs.max_by { |run| [run.fill.share || 0, run.fill.peak] }) %>
+            <p<%== %( class="full") if fullest.fill.high? %>>Fullest agent: <%= role_name(@case.tasks.find { |task| task["id"] == fullest.task }&.fetch("role", nil) || fullest.role) %> (<a href="<%= task_path(@case, fullest.task) %>"><%= fullest.task %></a>), <%= fill_text(fullest.fill) %></p>
+          <% end %>
+        <% end %>
         <% if @case.closed? && @case.closure.any? %><h2>Closure</h2><%== data(@case.closure) %><% end %>
       </section>
     </div>

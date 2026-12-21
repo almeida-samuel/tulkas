@@ -133,6 +133,11 @@ module Tulkas
       "#{number(count)} #{noun}#{"s" unless count == 1}"
     end
 
+    # How full a context window got: "62% of 1,000,000 tokens", or only tokens for an unknown model.
+    def fill_text(fill)
+      fill.percent ? "#{fill.percent}% of #{number(fill.window)} tokens" : "#{number(fill.peak)} tokens"
+    end
+
     def number(value)
       value.to_s.reverse.scan(/\d{1,3}/).join(",").reverse
     end

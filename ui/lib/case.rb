@@ -146,6 +146,19 @@ module Tulkas
       0
     end
 
+    def context_use
+      @context_use ||= repository.context_use(id)
+    end
+
+    # Who is over the context limit, fullest first: [role or nil for the dispatcher, task ID, fill].
+    def full_contexts
+      @full_contexts ||= begin
+        use = context_use
+        dispatcher = use.dispatcher&.high? ? [[nil, nil, use.dispatcher]] : []
+        dispatcher + use.high_runs.map { |run| [tasks.find { |task| task["id"] == run.task }&.fetch("role", nil), run.task, run.fill] }
+      end
+    end
+
     # Sending an answer stops the session, so it waits for an agent that still runs.
     def conversation
       @conversation ||= begin

@@ -514,6 +514,56 @@ class TeamTest < Minitest::Test
     assert_includes last_response.body, "Supplier"
     refute_includes last_response.body, "Sleeper"
   end
+
+  def context_use(content)
+    folder = File.join(@state, "repositories/shop/context")
+    FileUtils.mkdir_p(folder)
+    File.write(File.join(folder, "#{ID}.json"), content.is_a?(String) ? content : JSON.generate(content))
+  end
+
+  def test_context_windows_come_from_the_model
+    assert_equal 1_000_000, Tulkas::ContextUse.window("claude-opus-5-5")
+    assert_equal 1_000_000, Tulkas::ContextUse.window("claude-sonnet-4-6")
+    assert_equal 200_000, Tulkas::ContextUse.window("claude-sonnet-4-5-20250929")
+    assert_equal 1_000_000, Tulkas::ContextUse.window("claude-sonnet-4-5[1m]")
+    assert_nil Tulkas::ContextUse.window("some-other-model")
+  end
+
+  def test_an_agent_over_the_context_limit_is_marked
+    write "tasks.json", [
+      {id: "T001", role: "boss", type: "work", status: "waiting"},
+      {id: "T002", role: "maker", type: "work", parent: "T001", status: "completed"},
+      {id: "T003", role: "maker", type: "work", parent: "T001", status: "running"}
+    ]
+    context_use(dispatcher: {model: "claude-opus-5-5", now: 200_000, peak: 400_000},
+      agents: [{agent: "a1", role: "lab-boss", task: "T001", model: "claude-opus-5-5", now: 90_000, peak: 100_000},
+        {agent: "a2", role: "lab-maker", task: "T002", model: "claude-sonnet-5-5", now: 650_000, peak: 650_000},
+        {agent: "a3", role: "lab-maker", task: "T003", model: "unknown-model", now: 5_000, peak: 5_000}])
+    assert_in_delta 0.65, tree.units.first.people.first.context.share
+    get "/shop/cases/#{ID}"
+    body = last_response.body
+    assert_includes body, "Context window over 60%:"
+    assert_includes body, "Maker (T002), 65%"
+    refute_includes body, "the dispatcher, 40%"
+    assert_includes body, "Dispatcher: at most 40% of 1,000,000 tokens, 20% now"
+    assert_includes body, "agent is-working is-full"
+    assert_includes body, "10% context"
+    assert_includes body, "5,000 tokens of context"
+    get "/shop/cases/#{ID}/tasks/T002"
+    assert_includes last_response.body, "At most 65% of 1,000,000 tokens"
+    get "/shop"
+    assert_includes last_response.body, "context over 60%"
+  end
+
+  def test_no_context_use_shows_nothing
+    write "tasks.json", [{id: "T001", role: "boss", type: "work", status: "running"}]
+    get "/shop/cases/#{ID}"
+    refute_includes last_response.body, "Context window"
+    context_use("{not json")
+    get "/shop/cases/#{ID}"
+    assert last_response.ok?
+    refute_includes last_response.body, "Context window"
+  end
 end
 
 class AccessTest < Minitest::Test

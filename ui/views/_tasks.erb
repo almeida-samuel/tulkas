@@ -4,7 +4,7 @@
       <a class="row" href="<%= task_path(@case, task["id"]) %>" style="--depth: <%= [depth, 6].min %>">
         <span class="row-main">
           <span><span class="code"><%= task["id"] %></span> <strong><%= role_name(task["role"]) %></strong></span>
-          <span class="detail"><%= [humanize(task["type"]), (humanize(task["contract"]) if task["contract"]), ("continues #{task["resumes"]}" if task["resumes"]), ("attempt #{task["attempt"]}" if task["attempt"].to_i > 1)].compact.join(" · ") %></span>
+          <span class="detail"><%= [humanize(task["type"]), (humanize(task["contract"]) if task["contract"]), ("continues #{task["resumes"]}" if task["resumes"]), ("attempt #{task["attempt"]}" if task["attempt"].to_i > 1)].compact.join(" · ") %><% if (fill = @case.context_use.of_task(task["id"])) %> · <span<%== %( class="full") if fill.high? %>><%= fill.percent ? "#{fill.percent}% context" : "#{number(fill.peak)} tokens of context" %></span><% end %></span>
         </span>
         <%== status_badge(task["status"]) %>
       </a>

@@ -2,7 +2,8 @@ module Tulkas
   # A team drawn as a tree: the operator, the orchestrators, and their specialists. With a case,
   # each agent also shows what it is doing there and its latest tasks.
   class AgentTree
-    Agent = Data.define(:id, :name, :state, :note, :about, :tasks, :earlier) do
+    # `context` is how full the fullest context of its tasks got, when known.
+    Agent = Data.define(:id, :name, :state, :note, :about, :tasks, :earlier, :context) do
       # "Sales" and "Orchestrator": narrow screens show only the first part.
       def short_name = name.sub(/ (Orchestrator|Specialist)\z/, "")
 
@@ -61,7 +62,8 @@ module Tulkas
       tasks = @tasks.fetch(id, [])
       state = state_of(id, tasks) if @case
       Agent.new(id:, name:, state: state || "role", note: NOTES.fetch(state, note), about:,
-        tasks: tasks.last(LATEST_TASKS).reverse, earlier: [tasks.size - LATEST_TASKS, 0].max)
+        tasks: tasks.last(LATEST_TASKS).reverse, earlier: [tasks.size - LATEST_TASKS, 0].max,
+        context: @case&.context_use&.of_tasks(tasks.map { |task| task["id"] }))
     end
 
     def state_of(id, tasks)

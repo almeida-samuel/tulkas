@@ -2,8 +2,8 @@
 # The tulkas command. `tulkas web` shows the cases of every repository with a running Claude Code
 # session, and starts and answers cases. The page runs in the Docker image built from ui/. This
 # script stays on the host, because only the host can see and run Claude Code: it keeps a copy of
-# the case files and of the Tulkas conversation up to date (that and the deployed role files are all
-# the container can read), and carries out the requests the page can make (start a case, answer a
+# the case files and of the Tulkas conversation up to date, with how full each agent's context got
+# (that and the deployed role files are all the container can read), and carries out the requests the page can make (start a case, answer a
 # case, talk in the Tulkas conversation).
 #
 # Usage: tulkas web [--port <port>] [folder...]
@@ -350,6 +350,71 @@ copy_chat() {
   CHANGED=1
 }
 
+# How full one transcript's context got: each reply's input, read from cache or not, is what its
+# context held. Prints {model, now, peak} and, for an agent, the role and the case's task it ran.
+context_of() {
+  local file="$1" case_id="$2" meta="$3"
+  jq -nRc --arg case "$case_id" --argjson meta "$meta" --argjson agent "$([ "$meta" = null ] && echo false || echo true)" '
+    reduce (inputs | fromjson? | objects) as $line ({peak: 0};
+      (if .prompt == null and $line.type == "user" then
+         .prompt = ($line.message.content | if type == "array" then map(.text? // empty | strings) | join("\n") else tostring end)
+       else . end)
+      | if $line.type == "assistant" and (($line.isSidechain == true) == $agent) and ($line.message.usage | type) == "object" then
+          ($line.message.usage | (.input_tokens // 0) + (.cache_read_input_tokens // 0) + (.cache_creation_input_tokens // 0)) as $used
+          | if $used > 0 then .model = $line.message.model | .now = $used | .peak = ([.peak, $used] | max) else . end
+        else . end)
+    | select(.peak > 0)
+    | if $agent then
+        select((.prompt // "") | contains($case))
+        | {role: $meta.agentType, task: ([.prompt | capture("Task(?: ID)?:?\\s*(?<id>T[0-9]+)"), capture("\\b(?<id>T[0-9]{3,})\\b")] | first | .id?),
+           finished: ($meta.finished == true), model, now, peak}
+      else {model, now, peak} end' -- "$file" 2>/dev/null
+}
+
+# For each case whose session is known: how full the context of its dispatcher and of each of its
+# agents got, from Claude Code's transcripts, read again only when they grew. A case continued in a
+# new conversation keeps the agents of the earlier ones; its dispatcher is the latest.
+copy_context_use() {
+  local folder opener case_id session cwd project cache file name size meta grew
+  for folder in "$STATE"/repositories/*/; do
+    for opener in "$folder"openers/*.json; do
+      [ -f "$opener" ] || continue
+      case_id="$(basename "$opener" .json)"
+      session="$(jq -r '.session // ""' "$opener" 2>/dev/null)" || continue
+      cwd="$(jq -r '.folder // ""' "$opener" 2>/dev/null)" || continue
+      [[ "$session" =~ ^[A-Za-z0-9-]+$ ]] && [ -n "$cwd" ] || continue
+      project="$CLAUDE_FOLDER/projects/$(printf '%s' "$cwd" | LC_ALL=C tr -c 'A-Za-z0-9' '-')"
+      cache="$folder/context-cache/$case_id"
+      mkdir -p "$cache/$session"
+      grew=0
+      for file in "$project/$session.jsonl" "$project/$session"/subagents/agent-*.jsonl; do
+        [ -f "$file" ] || continue
+        name="$(basename "$file" .jsonl)"
+        size="$(wc -c < "$file" | tr -d ' ')"
+        [ "$size" != "$(cat "$cache/$session/$name.size" 2>/dev/null)" ] || continue
+        meta=null
+        [ "$name" = "$session" ] || meta="$(jq -c . "${file%.jsonl}.meta.json" 2>/dev/null || echo '{}')"
+        context_of "$file" "$case_id" "$meta" > "$cache/$session/$name.json" || true
+        printf '%s' "$size" > "$cache/$session/$name.size"
+        grew=1
+      done
+      [ "$grew" = 1 ] || continue
+      mkdir -p "$folder/context"
+      jq -n --arg session "$session" '[inputs] as $all | {
+          dispatcher: ($all | map(select(.session == $session and .agent == null))[0].use // null),
+          agents: ($all | map(select(.agent) | .use + {agent}))}' \
+        < <(for file in "$cache"/*/*.json; do
+              [ -s "$file" ] || continue
+              name="$(basename "$file" .json)"
+              jq -c --arg session "$(basename "$(dirname "$file")")" --arg name "$name" \
+                '{session: $session, agent: (if $name == $session then null else $name end), use: .}' "$file"
+            done) > "$folder/context/$case_id.tmp" 2>/dev/null &&
+        mv "$folder/context/$case_id.tmp" "$folder/context/$case_id.json"
+      CHANGED=1
+    done
+  done
+}
+
 # The container leaves one file per request. Nothing in it is trusted: it can only name a repository
 # shown here, and its text always reaches Claude as the request or the answer, never as an option.
 handle_requests() {
@@ -416,6 +481,7 @@ watch_repositories() {
     if [ $((second % CHECKSUM_EVERY)) -eq 0 ]; then copy_cases --checksum; else copy_cases; fi
     copy_chat
     [ $((second % SESSIONS_EVERY)) -ne 0 ] || find_openers
+    [ $((second % SESSIONS_EVERY)) -ne 0 ] || copy_context_use
     publish_changes
   done
   docker stop "$CONTAINER" >/dev/null 2>&1 || true
@@ -497,6 +563,7 @@ web() {
     --env "TULKAS_HOME=$HOME" \
     --env "TULKAS_ROOT=$ROOT" \
     --env "TULKAS_PORT=$port" \
+    --env "TULKAS_CONTEXT_WINDOW=${TULKAS_CONTEXT_WINDOW:-}" \
     --env "TULKAS_HOSTS=$(allowed_hosts)" \
     --env "TULKAS_KEY=$(access_key "$cache")" \
     --env "TZ=${zone:-UTC}" \

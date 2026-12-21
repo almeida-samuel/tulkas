@@ -1,5 +1,6 @@
 require "shellwords"
 require_relative "case"
+require_relative "context_use"
 
 module Tulkas
   # The case folders of one repository, read from disk every time. Nothing here writes.
@@ -11,13 +12,14 @@ module Tulkas
 
     attr_reader :name, :location, :context
 
-    def initialize(root, name:, location:, sessions: [], context: "", openers: nil)
+    def initialize(root, name:, location:, sessions: [], context: "", openers: nil, usage: nil)
       @root = root
       @name = name
       @location = location
       @sessions = sessions
       @context = context
       @openers = openers
+      @usage = usage
     end
 
     # Newest first, with the ones waiting for the operator at the top.
@@ -68,6 +70,11 @@ module Tulkas
       session = session_of(opener)
       open = session&.background && session.id ? ["claude", "attach", session.id] : ["claude", "--resume", opener["session"]]
       "cd #{Shellwords.escape(opener["folder"])} && #{Shellwords.join(open)}"
+    end
+
+    # How full the context windows of a case's agents got, when its session is known.
+    def context_use(case_id)
+      ContextUse.new(@usage ? "#{@usage}/#{case_id}.json" : File::NULL)
     end
 
     private
