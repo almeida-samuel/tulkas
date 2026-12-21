@@ -46,7 +46,7 @@ Shared records live in `docs/tulkas/records/<unit>/` and are changed **only** by
 }
 ```
 
-`closed_at` and `closure` appear only once the case is closed (see [Closed Case](#closed-case)). **A case is closed only by the operator** (the `close-case` skill), whatever state its tasks, branch, or pull request are in: a merge is not required, and an open pull request stays open. A closed case is never resumed; further work is a new case.
+A run opened with `--operator-script` or `--follow-recommendations` also records `"operator_script": "<file>"` or `"follow_recommendations": true` (the `run-case` skill). `closed_at` and `closure` appear only once the case is closed (see [Closed Case](#closed-case)). **A case is closed only by the operator** (the `close-case` skill), whatever state its tasks, branch, or pull request are in: a merge is not required, and an open pull request stays open. A closed case is never resumed; further work is a new case.
 
 **Workspace.** A context whose cases change the repository declares a **case branch** in its `CLAUDE.md` (its name, built from the case ID only). The dispatcher then creates it when it opens the case, in one of two modes:
 

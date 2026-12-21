@@ -26,6 +26,7 @@ In a repository that uses the framework, run `/tulkas-init <context>` once. It a
 ```text
 /run-case software-dev Let a person share a card with other people
 /run-case Add rate limiting to the public API     # context from .claude/tulkas.json
+/run-case --follow-recommendations Add an export button   # take every recommended option without asking
 ```
 
 The main conversation becomes the **dispatcher** and the **human boundary**. You are the operator: case responses and human requests appear in the conversation, and you answer there.

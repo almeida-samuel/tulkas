@@ -2,6 +2,6 @@
 <% @case.answers.reverse_each do |answer| %>
   <section class="answer">
     <h3><%= answer["id"] %>: <%= humanize(answer["kind"]).downcase %></h3>
-    <%== data(answer.slice("what", "why", "questions", "options_presented", "response", "answered_at", "scripted").compact) %>
+    <%== data(answer.slice("what", "why", "questions", "options_presented", "response", "answered_at", "scripted", "followed_recommendation").compact) %>
   </section>
 <% end %>

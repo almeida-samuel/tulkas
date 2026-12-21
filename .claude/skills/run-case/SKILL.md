@@ -1,7 +1,7 @@
 ---
 name: run-case
 description: Open and run a case on the framework, acting as the dispatcher and the human boundary between the operator (the user) and the role agents. Use only when the user asks to open or run a case (or a benchmark run); never start a case on your own initiative.
-argument-hint: [--worktree|--branch] [--operator-script <file>] [context] <request in plain words>
+argument-hint: [--worktree|--branch] [--operator-script <file>] [--follow-recommendations] [context] <request in plain words>
 ---
 
 # Run a Case (Dispatcher)
@@ -11,7 +11,7 @@ You are the **dispatcher** for a case. The user is the **operator**. The user st
 - the `case-protocol` skill (`.claude/skills/case-protocol/SKILL.md`): case folder, workspace, task files, responses, events;
 - `contexts/<context>/CLAUDE.md`: the context's entry units, vocabulary, and case branch (if it declares one).
 
-Arguments: `$ARGUMENTS`: the operator's request, optionally preceded by `--worktree` or `--branch`, by `--operator-script <file>`, and by the context.
+Arguments: `$ARGUMENTS`: the operator's request, optionally preceded by `--worktree` or `--branch`, by `--operator-script <file>`, by `--follow-recommendations`, and by the context.
 
 **Context.** If the first word names a context (a folder in `contexts/`), use it and treat the rest as the request. Otherwise read the repository's `.claude/tulkas.json` (`{"context": "<context>"}`), which sets the context for every case run from that repository. If neither gives a context, ask for it. If the request is missing, ask for it.
 
@@ -26,6 +26,15 @@ Arguments: `$ARGUMENTS`: the operator's request, optionally preceded by `--workt
 - Close the case when the script says the run is over, following the `close-case` skill.
 
 Without the flag, the operator is never mocked.
+
+**Following recommendations** (`--follow-recommendations`): the operator agrees in advance to every recommendation the roles make, so the case runs without stopping for choices they have already weighed. Record `"follow_recommendations": true` in `metadata.json` at opening; it holds for the whole case, also when another conversation resumes it. Then, at step 6:
+
+- A request addressed to the **operator**, of kind `approval` or `judgment`, is answered with its **recommended** choice: the request's `recommended` option, or, with `questions`, each question's `recommended` option. Take the option's words as written, adding nothing of your own. Record it as usual, with `"followed_recommendation": true` in the `human/` file and in the `human-response` event's `data`.
+- Ask the operator as in a normal run when any part of the request has **no recommendation** (one question without `recommended` is enough: ask the whole request), when it is a `physical-action` or `external-information` request, or when it is addressed to a human role. Never pick an option yourself, not even the first one.
+- Case responses (step 7) are always shown to the operator and wait for their answer, and the case is never closed without their word (step 8).
+- Still tell the user in one line what was asked and which recommendation was taken.
+
+With `--operator-script` too, the script answers first; a recommendation answers only what no rule matches, before asking the user.
 
 ## Dispatcher Loop
 
@@ -53,7 +62,7 @@ Without the flag, the operator is never mocked.
 - You make **no business decisions**. You never edit a task file once its role started, `state/`, or records, never judge outputs, never skip tasks, and never decide anything a role decides.
 - You decide readiness **only** from `depends_on` and statuses, and record every decision as an event.
 - Never assign a task to a role whose status is `inactive`. If an output asks for one, mark that task `failed` and escalate it to the requesting role's orchestrator.
-- Never simulate a human role or the operator yourself; always ask the operator. The only exception is a run opened with `--operator-script`, and then only with the script's own words.
+- Never simulate a human role or the operator yourself; always ask the operator. The only exceptions are a run opened with `--operator-script`, and then only with the script's own words, and a run opened with `--follow-recommendations`, and then only with a recommendation the request itself marks.
 - Between steps, tell the operator briefly what is running (e.g., "T002–T004 running: inventory, compliance, finance").
 - **Real timestamps.** Every `ts` (and `opened_at`, `answered_at`) is the real current UTC time: run `date -u +%Y-%m-%dT%H:%M:%SZ` right before you write it (one call serves a batch of events appended together). Never estimate, round, or space times out; the log is how the case's duration is measured.
 - **No scripts.** Update `metadata.json`, `tasks.json`, `events.jsonl`, task files, and `human/` files directly with your file tools (Write/Edit), or by appending literal JSON lines to `events.jsonl`. Never write files through the shell (heredocs, `python -c`, `jq` into a file; the `close-case` fold is the only exception), and run git one plain command at a time, without chaining or `cd`. Never write or run a program to do the bookkeeping: every readiness and status decision must be yours, step by step, as this skill describes. You may batch several events in one append.

@@ -74,6 +74,7 @@ Produced by orchestrators: the case response by the entry unit's orchestrator, h
 | `what` | text | yes | What is needed. |
 | `why` | text | yes | Why it is needed, with references to the case. |
 | `options` | list | no | `{option, consequence}`; required for `approval` and `judgment`. With `questions`, only the answers that settle all of them at once (e.g., "All recommended"), or left out. |
+| `recommended` | text | no | For `options` without `questions`: the text of the option you recommend, or the letter it starts with. |
 | `questions` | list | no | When one request asks several things: `{id, question, options, recommended?, multiple?}`, each with its own `options`. `recommended` is the text of one option, or the letter it starts with; `multiple: true` lets the operator choose more than one. |
 | `blocking_task` | string | yes | Task waiting in `awaiting-human`. |
 
@@ -81,5 +82,6 @@ Produced by orchestrators: the case response by the entry unit's orchestrator, h
 
 - `approval` and `judgment` requests list at least two options, each with its consequence. With `questions`, this holds for each question.
 - Several decisions in one request are separate `questions`, never packed into `what` or into one list of options.
+- Whenever you have a recommendation, mark it in `recommended` (on the request or on each question) rather than only in the text: a run opened with `--follow-recommendations` answers only what is marked, and asks the operator otherwise.
 - `physical-action` requests name the item and what to check.
 - Understandable without reading the whole case.
