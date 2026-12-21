@@ -53,3 +53,6 @@ const follow = () => {
   shown = count
 }
 for (const name of ["turbo:load", "turbo:render", "turbo:morph"]) addEventListener(name, follow)
+
+// Safari ignores user-scalable=no, so pinch gestures are stopped here too.
+for (const name of ["gesturestart", "gesturechange", "gestureend"]) addEventListener(name, (event) => event.preventDefault(), { passive: false })

@@ -17,6 +17,8 @@
   }
 }
 * { box-sizing: border-box; }
+/* Used as a home screen app: no pinch or double-tap zoom. */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; display: grid; grid-template-columns: 312px minmax(0, 1fr); min-height: 100vh; background: var(--page); color: var(--ink); font: 16px/1.5 Archivo, "Helvetica Neue", Arial, sans-serif; overflow-wrap: anywhere; }
 turbo-stream-source { display: none; }
 body:not(:has(.menu)) { display: block; }
@@ -34,9 +36,9 @@ code, pre, .code, .path { font-family: var(--mono); font-size: 14px; font-stretc
 .count { font-weight: 400; font-variant-numeric: tabular-nums; }
 .text { white-space: pre-wrap; }
 main { width: 100%; max-width: 1160px; margin: 0 auto; padding: 40px 40px 64px; display: flex; flex-direction: column; gap: 20px; align-items: stretch; }
-main section { min-width: 0; }
+main > *, main section { min-width: 0; }
 .panel { padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); display: grid; gap: 8px; }
-.narrow { width: 100%; max-width: 680px; margin: 0 auto; display: grid; gap: 24px; }
+.narrow { width: 100%; max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .heading { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
 .back { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
 .back::before { content: ""; width: 8px; height: 8px; margin: 0 10px 0 3px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
@@ -248,8 +250,13 @@ button:disabled { background: var(--line); color: var(--soft); cursor: default; 
 /* Tulkas conversation */
 .chat .heading form { display: block; }
 button.quiet { min-height: 44px; padding: 0 18px; border: 1px solid var(--wire); background: transparent; color: var(--ink); font-weight: 600; }
-.messages { list-style: none; padding: 0; display: grid; gap: 14px; }
-.message { max-width: 88%; padding: 12px 16px; border-radius: 12px; }
+/* A long or wide answer scrolls inside its message instead of widening the page. */
+.messages { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.message { min-width: 0; max-width: 88%; padding: 12px 16px; border-radius: 12px; }
+.said { min-width: 0; }
+.said pre, .said table { max-width: 100%; overflow-x: auto; }
+.said table { display: block; }
+.said img { max-width: 100%; height: auto; }
 .from-you { justify-self: end; background: var(--ink); color: var(--page); }
 .from-claude { justify-self: start; border: 1px solid var(--line); background: var(--panel); }
 .said > * + * { margin-top: 10px; }
