@@ -138,7 +138,7 @@ Contract requests and responses follow their contract files; only outputs specif
 
 **Acceptance criteria**
 
-- Every commit cites an accepted specialist output (or Quality's accepted audit) as its source, and was made on the case branch.
+- Every entry in `commits` has an accepted specialist output (or Quality's accepted audit) as its `source_task`, and was made on the case branch.
 - When the case is delivered, the workspace has no uncommitted code, every commit is pushed, and at most one pull request exists for the case branch.
 - `implementation` never starts without `plan_approval.answer` = `approved` for the current PRP revision.
 

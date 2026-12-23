@@ -69,13 +69,15 @@ Requires [Claude Code](https://code.claude.com) 2.1 or later and `git` (plus `gh
 
    It checks the repository's `CLAUDE.md` against what the roles need (stack, commands, how to run tests, protected branches), proposes changes, applies them once you approve, and writes `.claude/tulkas.json`.
 
+   If you don't want Tulkas to show in the repository's guidance, add `--stealth`: the additions go to an untracked `CLAUDE.local.md` and no tracked file changes. Cases run the same either way, so they still commit their folder on the case branch. `/tulkas-reveal` later moves the additions into `CLAUDE.md`.
+
 3. **Open a case**:
 
    ```text
    /run-case The invoice total ignores line-item discounts; it should subtract them before tax
    ```
 
-   The main conversation becomes the dispatcher. It creates the branch `tulkas/<case-id>` in its own worktree under `.tulkas/worktrees/` (or in your checkout with `--branch`), reports which tasks are running, and brings you each question and approval request. Answer in plain words, e.g. "Approve, and open the pull request when delivered".
+   The main conversation becomes the dispatcher. It creates the branch `tulkas/<case-id>` (or your own prefix, `"branch_prefix"` in `.claude/tulkas.json`) in its own worktree under `.tulkas/worktrees/` (or in your checkout with `--branch`), reports which tasks are running, and brings you each question and approval request. Answer in plain words, e.g. "Approve, and open the pull request when delivered".
 
 4. **Close the case** when you are satisfied (or want to abandon it):
 
@@ -97,7 +99,7 @@ bin/tulkas, ui/               # optional: `tulkas web` shows and runs cases in t
 benchmarks/                   # repeatable cases that measure the framework's cost (see benchmarks/README.md)
 .claude/
   agents/                     # one agent per role: spec + expected outputs (software-dev-*.md, ...)
-  skills/                     # run-case, close-case, case-protocol, orchestrator-turn, tulkas-init, guides
+  skills/                     # run-case, close-case, case-protocol, orchestrator-turn, tulkas-init, tulkas-reveal, guides
   rules/<context>/            # enforced rules, auto-loaded when agents touch case data
 contexts/
   software-dev/

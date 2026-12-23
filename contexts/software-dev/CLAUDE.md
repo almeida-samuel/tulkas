@@ -60,7 +60,7 @@ The **repository** a case runs in is the one the operator works from; its own gu
 
 | Action | Treated as | Who |
 |---|---|---|
-| Create the case branch `tulkas/<case-id>` and its workspace: a worktree under `.tulkas/worktrees/` (default) or the operator's clean checkout (`branch` mode, from `/run-case --branch` or `.claude/tulkas.json`) | Mechanical, at case opening | Dispatcher |
+| Create the case branch `tulkas/<case-id>` (or, with `"branch_prefix"` in `.claude/tulkas.json`, `<branch_prefix><slug>`) and its workspace: a worktree under `.tulkas/worktrees/` (default) or the operator's clean checkout (`branch` mode, from `/run-case --branch` or `.claude/tulkas.json`) | Mechanical, at case opening | Dispatcher |
 | Prepare the environment: start it, install declared dependencies, create or load the test database ([environment-setup](../../.claude/rules/software-dev/environment-setup.md)) | Work, no approval needed | Any role with the shell, inside the environment the guidance requires |
 | Edit files in the case workspace | Work product (like `artifacts/`) | Software Developer; QA Developer and Security Reviewer only for throwaway probes, deleted before reporting |
 | Start the implementation | Needs the operator's approval of the plan | Tech Lead, after the Product Owner's approval request ([implementation-requires-approval](../../.claude/rules/software-dev/implementation-requires-approval.md)) |
@@ -74,14 +74,14 @@ Specialists never change version control ([specialists-dont-commit](../../.claud
 
 Each case lives in `docs/tulkas/cases/<case-id>/` inside its workspace and is committed whole with the case. Its documents are under `artifacts/<kind>/`, with kinds `features`, `bugfixes`, `refactors`, `experience`, `prds`, `prps`, `audits`; every document is named after the case ID.
 
-A repository is prepared with `/tulkas-init software-dev`, which checks its `CLAUDE.md` against [repository-requirements.md](repository-requirements.md) (what the roles need from it, the conflicts to resolve, and the Tulkas section to add).
+A repository is prepared with `/tulkas-init software-dev`, which checks its `CLAUDE.md` against [repository-requirements.md](repository-requirements.md) (what the roles need from it, the conflicts to resolve, and the Tulkas section to add). With `--stealth`, the repository's own files stay untouched and the additions go to an untracked `CLAUDE.local.md`, until `/tulkas-reveal` moves them; cases run the same either way.
 
 ## Closing a Case
 
 The `close-case` skill closes a software-dev case with these steps:
 
 - **Look up**: the case's pull request, `gh pr list --head <branch> --state all --json url,state` (skip if `gh` is unavailable or there is no remote). Add `"pull_request": {"url", "state"}` (or `null`) to the `closure`.
-- **Commit**: in the case workspace, on the case branch only (checked as in [case-branch-only](../../.claude/rules/software-dev/case-branch-only.md)), stage the whole case folder (`git add -A <case folder>`) plus whatever the operator chose to commit, and commit `Close case <case-id> (<reason>)`, so the bookkeeping written after the Tech Lead's last commit is kept. **No file is left uncommitted**: after the commit, `git status --porcelain` in the workspace is empty, or the close is undone (see the skill). Code outside the case folder is never committed or discarded without the operator's choice.
+- **Commit**: in the case workspace, on the case branch only (checked as in [case-branch-only](../../.claude/rules/software-dev/case-branch-only.md)), stage the whole case folder (`git add -A <case folder>`) plus whatever the operator chose to commit, and commit `Close <the case ID's slug, in words> (<reason>)`, e.g. `Close add rate limiting (delivered)`, so the bookkeeping written after the Tech Lead's last commit is kept. **No file is left uncommitted**: after the commit, `git status --porcelain` in the workspace is empty, or the close is undone (see the skill). Code outside the case folder is never committed or discarded without the operator's choice.
 - **Push**: if the case branch has an upstream, push it without force; an open pull request is updated, not merged or closed.
 
 

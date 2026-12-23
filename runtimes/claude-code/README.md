@@ -21,6 +21,8 @@ In a repository that uses the framework, run `/tulkas-init <context>` once. It a
 { "context": "software-dev" }
 ```
 
+To leave the repository's own files untouched, run `/tulkas-init --stealth <context>`: what it would add to `CLAUDE.md` goes to `CLAUDE.local.md`, which Claude Code loads right after it, and git ignores that file, `.claude/tulkas.json`, and `.tulkas/` in this clone only (`.git/info/exclude`). Cases run the same either way, and still commit what their context says. `/tulkas-reveal` ends stealth mode: it moves those additions into `CLAUDE.md` once you approve, and in a repository that isn't in stealth mode it only says so.
+
 ## Run a Case
 
 ```text

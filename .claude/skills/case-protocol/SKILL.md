@@ -48,7 +48,7 @@ Shared records live in `docs/tulkas/records/<unit>/` and are changed **only** by
 
 A run opened with `--operator-script` or `--follow-recommendations` also records `"operator_script": "<file>"` or `"follow_recommendations": true` (the `run-case` skill). `closed_at` and `closure` appear only once the case is closed (see [Closed Case](#closed-case)). **A case is closed only by the operator** (the `close-case` skill), whatever state its tasks, branch, or pull request are in: a merge is not required, and an open pull request stays open. A closed case is never resumed; further work is a new case.
 
-**Workspace.** A context whose cases change the repository declares a **case branch** in its `CLAUDE.md` (its name, built from the case ID only). The dispatcher then creates it when it opens the case, in one of two modes:
+**Workspace.** A context whose cases change the repository declares a **case branch** in its `CLAUDE.md` (its name, built from the case ID only; a repository can set its own prefix, see the `run-case` skill). The dispatcher then creates it when it opens the case, in one of two modes:
 
 - `worktree` (default): the case branch is checked out in its own worktree, `.tulkas/worktrees/<case-id>`; the operator's checkout is untouched, and several cases can run at once.
 - `branch`: the case branch is checked out in the operator's own checkout, which must be clean; one case at a time.
@@ -125,6 +125,7 @@ Specialists and external parties leave every list empty except `checks`, and nev
 
 - The dispatcher gives you the case folder and your task ID. Read your task file's `input` and the case's `request.md`.
 - Your context's rules load on their own when you work in the case folder. Open a rule, contract, or other shared context file only when your task needs its exact wording, and read the documents your input names only as far as your task needs them.
+- **The repository's guidance** is its `CLAUDE.md`, read in the workspace, plus `CLAUDE.local.md` when there is one at the root of the operator's checkout. Git doesn't track that file, so a worktree has no copy: in `worktree` mode, read it in the folder that holds `.tulkas/`. Where the two disagree, `CLAUDE.local.md` wins. Never commit it, copy it into the workspace, or cite it in code, commit messages, or pull requests.
 - Never write `metadata.json`, `tasks.json`, `events.jsonl`, another task's file, or anything another role owns.
 - If the input is insufficient, still write your response: say what is missing in `output` and `summary`; don't invent data.
 - If the mock data you need doesn't exist, report it; don't make it up.
