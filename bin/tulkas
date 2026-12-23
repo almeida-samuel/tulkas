@@ -424,7 +424,7 @@ copy_context_use() {
         grew=1
       done
       [ "$grew" = 1 ] || continue
-      mkdir -p "$folder/context"
+      mkdir -p "$folder/context-use"
       jq -n --arg session "$session" '[inputs] as $all | {
           dispatcher: ($all | map(select(.session == $session and .agent == null))[0].use // null),
           agents: ($all | map(select(.agent) | .use + {agent}))}' \
@@ -433,8 +433,8 @@ copy_context_use() {
               name="$(basename "$file" .json)"
               jq -c --arg session "$(basename "$(dirname "$file")")" --arg name "$name" \
                 '{session: $session, agent: (if $name == $session then null else $name end), use: .}' "$file"
-            done) > "$folder/context/$case_id.tmp" 2>/dev/null &&
-        mv "$folder/context/$case_id.tmp" "$folder/context/$case_id.json"
+            done) > "$folder/context-use/$case_id.tmp" 2>/dev/null &&
+        mv "$folder/context-use/$case_id.tmp" "$folder/context-use/$case_id.json"
       CHANGED=1
     done
   done
@@ -500,6 +500,7 @@ publish_changes() {
 # Runs beside the container. If this command is killed outright, it also cleans up after it.
 watch_repositories() {
   local second=0
+  set +e   # a step that fails must not stop the others: the page's requests depend on this loop
   trap '' HUP   # closing the terminal must not stop the clean-up
   while sleep 1 && kill -0 $$ 2>/dev/null; do
     second=$((second + 1))

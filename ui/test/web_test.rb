@@ -553,7 +553,8 @@ class TeamTest < Minitest::Test
   end
 
   def context_use(content)
-    folder = File.join(@state, "repositories/shop/context")
+    File.write(File.join(@state, "repositories/shop/context"), "lab")   # both are there when a repository sets its context
+    folder = File.join(@state, "repositories/shop/context-use")
     FileUtils.mkdir_p(folder)
     File.write(File.join(folder, "#{ID}.json"), content.is_a?(String) ? content : JSON.generate(content))
   end

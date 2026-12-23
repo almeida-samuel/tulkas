@@ -14,7 +14,7 @@ module Tulkas
   #   repositories/<name>/context the context its cases use by default, if it sets one
   #   repositories/<name>/files/  a copy of its case folders
   #   repositories/<name>/openers/<case-id>.json  the session that opened a case, when it is known
-  #   repositories/<name>/context/<case-id>.json  how full its agents' context windows got (see ContextUse)
+  #   repositories/<name>/context-use/<case-id>.json  how full its agents' context windows got (see ContextUse)
   #   cleared                     the closed cases the operator took off the menu, one ID per line
   #   chat/session.json           the Tulkas conversation's session, once it started
   #   chat/messages.json          its messages, as [{from: "you" | "claude", text, at}]
@@ -86,7 +86,7 @@ module Tulkas
     def build(name, path, sessions)
       folder = "#{@root}/repositories/#{name}"
       Repository.new("#{folder}/files", name:, location: shorten(path), sessions: sessions.fetch(path, []),
-        context: read("repositories/#{name}/context").to_s.strip, openers: "#{folder}/openers", usage: "#{folder}/context")
+        context: read("repositories/#{name}/context").to_s.strip, openers: "#{folder}/openers", usage: "#{folder}/context-use")
     end
 
     def paths
