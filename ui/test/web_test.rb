@@ -125,6 +125,27 @@ class WebTest < Minitest::Test
     assert_includes last_response.body, "Folded input"
   end
 
+  def test_cleared_cases_leave_the_menu_but_not_their_repository
+    write "metadata.json", {closed_at: "2026-12-01T12:00:00Z"}
+    get "/"
+    assert_includes last_response.body, "/shop/cases/#{ID}"
+    assert_includes last_response.body, "Clear list"
+    File.write(File.join(@state, "cleared"), "#{ID}\n")
+    get "/"
+    refute_includes last_response.body, "/shop/cases/#{ID}"
+    refute_includes last_response.body, "Clear list"
+    assert_includes last_response.body, "No open cases."
+    get "/shop"
+    assert_includes last_response.body, "/shop/cases/#{ID}"
+  end
+
+  def test_an_open_case_cannot_be_cleared
+    write "tasks.json", [{id: "T001", role: "maker", type: "work", status: "running"}]
+    File.write(File.join(@state, "cleared"), "#{ID}\n")
+    get "/"
+    assert_includes last_response.body, "/shop/cases/#{ID}"
+  end
+
   def test_reads_cases_from_before_version_one
     write "tasks.json", {case_id: ID, tasks: [{id: "T001", role: "lead", status: "completed"}]}
     write "tasks/T001/output.json", {summary: "Old format"}
@@ -188,6 +209,7 @@ class WebTest < Minitest::Test
     def chat(**options) = record(:chat, options)
 
     def new_chat = record(:new_chat)
+    def clear_closed(items) = record(:clear_closed, items.map(&:id))
 
     def record(*call)
       calls << call
@@ -296,6 +318,21 @@ class WebTest < Minitest::Test
     assert_equal 422, last_response.status
     assert_includes last_response.body, "Claude is still answering"
     assert_includes last_response.body, "Next question</textarea>"
+  end
+
+  def test_clearing_sends_the_closed_cases_to_the_host
+    calls = host.calls
+    write "tasks.json", [{id: "T001", role: "maker", type: "work", status: "running"}]
+    post "/-/closed/clear"
+    assert_equal [303, []], [last_response.status, calls]
+    write "metadata.json", {closed_at: "2026-12-01T12:00:00Z"}
+    post "/-/closed/clear", {}, "HTTP_REFERER" => "http://localhost/shop"
+    assert_equal [303, "http://localhost/shop"], [last_response.status, last_response["location"]]
+    assert_equal [[:clear_closed, [ID]]], calls
+    host(ok: false, message: "The list could not be cleared.")
+    post "/-/closed/clear"
+    assert_equal 422, last_response.status
+    assert_includes last_response.body, "The list could not be cleared."
   end
 
   def test_a_new_case_goes_to_the_host

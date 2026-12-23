@@ -12,10 +12,15 @@
     New case
   </a>
   <div class="menu-cases">
-    <% if groups.empty? %><p>No cases yet.</p><% end %>
+    <% if groups.empty? %><p><%= repositories.all? { |repository| repository.cases.empty? } ? "No cases yet." : "No open cases." %></p><% end %>
     <% groups.each do |name, items| %>
       <details id="menu-<%= name.downcase.tr(" ", "-") %>"<%== " open" unless name == "Closed" %>>
         <summary><span><%= name %></span><span><%= items.size %></span></summary>
+        <% if name == "Closed" %>
+          <form method="post" action="/-/closed/clear">
+            <button class="menu-clear" title="The page of each repository still lists them" data-turbo-submits-with="Clearing…">Clear list</button>
+          </form>
+        <% end %>
         <% items.each do |item| %>
           <a class="menu-case" href="<%= case_path(item) %>"<%== current(@case && @case.id == item.id && @case.repository.name == item.repository.name) %>>
             <span><strong><%= item.title %></strong><small><%= item.repository.name %> · <%= ago(item.last_activity_at) %></small></span>

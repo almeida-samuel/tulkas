@@ -31,6 +31,11 @@ module Tulkas
       send_request(action: "new-chat")
     end
 
+    # Takes closed cases off the menu. Their files stay.
+    def clear_closed(items)
+      send_request(action: "clear-closed", cases: items.map(&:id))
+    end
+
     private
 
     def send_request(request)

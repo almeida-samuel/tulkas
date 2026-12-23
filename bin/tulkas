@@ -347,6 +347,14 @@ new_chat() {
   CHANGED=1
 }
 
+# Takes closed cases off the page's menu. Only their names are kept, between runs, and their files
+# are never touched.
+clear_closed() {
+  jq -r '.cases[]? | strings | select(test("\\A[A-Za-z0-9._-]+\\z"))' "$1" >> "$CLEARED" 2>/dev/null &&
+    cp "$CLEARED" "$STATE/cleared" || { MESSAGE="The list could not be cleared."; return 1; }
+  CHANGED=1
+}
+
 # Copies the conversation's messages from its transcript, which only grows, whenever it grew: what
 # the operator wrote and what Claude answered, without tools, thinking, or Claude Code's own notes.
 copy_chat() {
@@ -447,6 +455,8 @@ handle_requests() {
       chat "$text" && ok=true
     elif [ "$action" = new-chat ]; then
       new_chat && ok=true
+    elif [ "$action" = clear-closed ]; then
+      clear_closed "$file" && ok=true
     elif [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] && [ -f "$STATE/repositories/$name/path" ]; then
       case "$action" in
         start) start_case "$(cat "$STATE/repositories/$name/path")" "$(jq -r '.context // ""' "$file")" "$text" && ok=true ;;
@@ -544,7 +554,7 @@ web() {
   for folder in "$cache"/web.*; do
     [ ! -d "$folder" ] || kill -0 "${folder##*.}" 2>/dev/null || rm -rf "$folder"
   done
-  STATE="$cache/web.$$" CONTAINER="tulkas-web-$$" WATCHER="" RUNNING=0 CHANGED=1 REVISION=0 SESSIONS=""
+  STATE="$cache/web.$$" CONTAINER="tulkas-web-$$" WATCHER="" RUNNING=0 CHANGED=1 REVISION=0 SESSIONS="" CLEARED="$cache/cleared"
   zone="$(readlink /etc/localtime 2>/dev/null | sed -n 's#.*/zoneinfo[^/]*/##p')"
   image="$IMAGE:$(image_tag)"
   build_image "$image"
@@ -552,6 +562,7 @@ web() {
   rm -rf "$STATE"
   (umask 077 && mkdir -p "$STATE"/{repositories,requests,results})
   { ls "$CLAUDE_FOLDER/tulkas/contexts" 2>/dev/null || true; } > "$STATE/contexts"
+  [ ! -f "$CLEARED" ] || cp "$CLEARED" "$STATE/cleared"
   trap clean_up EXIT
   copy_teams
 

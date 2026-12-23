@@ -1,4 +1,5 @@
 <h1>Repositories</h1>
+<% if @error %><p class="error" role="alert"><%= @error %></p><% end %>
 <% if repositories.empty? %>
   <p class="empty">No Claude Code session is running. Start one in a repository and it will appear here.</p>
 <% end %>

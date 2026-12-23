@@ -31,9 +31,10 @@ module Tulkas
       @repositories ||= settings.workspace.repositories
     end
 
-    # Every case by what it is doing, the latest activity first.
+    # Every case by what it is doing, the latest activity first, without the closed ones the operator cleared.
     def menu
-      cases = repositories.flat_map(&:cases).sort_by { |item| item.last_activity_at || Time.at(0) }.reverse
+      cleared = settings.workspace.cleared
+      cases = repositories.flat_map(&:cases).reject { |item| item.closed? && cleared.include?(item.id) }.sort_by { |item| item.last_activity_at || Time.at(0) }.reverse
       MENU.transform_values { |statuses| cases.select { |item| statuses.include?(item.status) } }.reject { |_, items| items.empty? }
     end
 

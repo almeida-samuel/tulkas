@@ -29,7 +29,7 @@ The terminal also shows the repositories, and the latest activity until you pres
 - **Context windows.** How full each agent's context window got, read from Claude Code's transcripts: the share of the window at its fullest, on each task, in the agent's card, and in the case's details, with the dispatcher's too. Anything over 60% is marked in gold, the case shows a warning naming it, and the case list says "context over 60%". The window comes from the model's name (`lib/context_use.rb`); set `TULKAS_CONTEXT_WINDOW=<tokens>` before `tulkas web` to use one size for every model. A model it doesn't know shows tokens only. It needs the session that runs the case, as for answers below, and a case continued in a new conversation shows that one's dispatcher.
 - **Open in a terminal.** A case shows the command that opens its conversation in a terminal, with a button to copy it: `cd <folder> && claude --resume <id>`, or `claude attach <id>` for a background session, which can be resumed only once it is stopped. There is none when the conversation that opened the case isn't known, as with cases already closed when the command started.
 - **Refresh.** Pages refresh on their own within a few seconds of a change.
-- **Closed cases.** One whose worktree was removed appears only when its branch is checked out or merged.
+- **Closed cases.** One whose worktree was removed appears only when its branch is checked out or merged. "Clear list", under Closed in the menu, takes the ones listed off the menu. Their files stay as they are, and the page of each repository still lists them. The names of the cleared cases are kept in `~/.cache/tulkas/cleared`: delete that file and start the command again to bring them back.
 
 ## Starting and Answering Cases
 
@@ -61,7 +61,7 @@ The container can't see the host's sessions or run Claude Code, and Docker can't
 1. copies the case folders (nothing else) of each repository to `~/.cache/tulkas/`. With the deployed role files, copied once at the start, this is all the container can read;
 2. copies the Tulkas conversation's messages from its transcript in `~/.claude/projects/`, when it grew;
 3. every 3 seconds, sums up how full the context of each case's dispatcher and agents got, from their transcripts, when they grew: only the model and token counts (each reply's input, read from cache or not), never what they say;
-4. carries out the requests the page left as files: start a case, answer one, send a message in the Tulkas conversation, or start a new conversation.
+4. carries out the requests the page left as files: start a case, answer one, send a message in the Tulkas conversation, start a new conversation, or clear the closed cases from the menu.
 
 The copy is deleted when the command stops. `lib/workspace.rb` describes its layout. The session that opened a case is the one whose transcript, in `~/.claude/projects/`, wrote the case's `request.md`. Claude Code doesn't promise that format; if it changes, answers start a new conversation instead of continuing the old one.
 
@@ -71,7 +71,7 @@ The page can start Claude Code on this computer, so:
 
 - It opens only with the key, kept in `~/.cache/tulkas/key`. Delete that file to get a new one.
 - The port is published to this computer only, other host names are refused unless you allow them, and so are forms sent from other sites.
-- The container sees only the copied case and role files, the conversation's messages, and the context-window counts, read-only. It can ask for nothing but the requests above: a case's in a repository listed on the page, the conversation's in the Tulkas repository. Your text reaches Claude as the request, the answer, or the message, never as a command-line option.
+- The container sees only the copied case and role files, the conversation's messages, and the context-window counts, read-only. It can ask for nothing but the requests above: a case's in a repository listed on the page, the conversation's in the Tulkas repository, and clearing, which only keeps the names of cases. Your text reaches Claude as the request, the answer, or the message, never as a command-line option.
 - Text from case files is always escaped.
 
 ## Code
@@ -89,7 +89,7 @@ The page can start Claude Code on this computer, so:
 | `lib/live_updates.rb` | Watches for changes and tells open pages to refresh |
 | `lib/status_screen.rb` | The terminal screen |
 | `lib/access.rb` | Lets in only browsers that have the key |
-| `lib/host_requests.rb` | Asks the host to start or answer a case, or to send a message in the Tulkas conversation |
+| `lib/host_requests.rb` | Asks the host to start or answer a case, to send a message in the Tulkas conversation, or to clear the closed cases |
 | `lib/app.rb`, `lib/helpers.rb`, `views/`, `public/` | The pages |
 
 `public/turbo.min.js` is [Turbo](https://turbo.hotwired.dev) 8.0.23 (MIT license), and `public/archivo.woff2` is the Latin part of [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License, `public/archivo-license.txt`), both copied as published.

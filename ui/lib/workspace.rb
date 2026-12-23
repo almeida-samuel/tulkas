@@ -15,6 +15,7 @@ module Tulkas
   #   repositories/<name>/files/  a copy of its case folders
   #   repositories/<name>/openers/<case-id>.json  the session that opened a case, when it is known
   #   repositories/<name>/context/<case-id>.json  how full its agents' context windows got (see ContextUse)
+  #   cleared                     the closed cases the operator took off the menu, one ID per line
   #   chat/session.json           the Tulkas conversation's session, once it started
   #   chat/messages.json          its messages, as [{from: "you" | "claude", text, at}]
   class Workspace
@@ -60,6 +61,10 @@ module Tulkas
 
     def contexts
       read("contexts").to_s.split("\n")
+    end
+
+    def cleared
+      read("cleared").to_s.split("\n")
     end
 
     def chat

@@ -67,6 +67,13 @@ module Tulkas
       @error ? [422, erb(:tulkas)] : redirect(to("/-/tulkas"), 303)
     end
 
+    # Takes the closed cases off the menu. The page of each repository still lists them.
+    post "/-/closed/clear" do
+      closed = menu.fetch("Closed", [])
+      @error = run { settings.host_requests.clear_closed(closed) } if closed.any?
+      @error ? [422, erb(:home)] : redirect(request.referer || to("/"), 303)
+    end
+
     get "/-/how-it-works" do
       @contexts = settings.workspace.contexts
       @context = @contexts.include?(params[:team]) ? params[:team] : @contexts.first
