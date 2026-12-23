@@ -1,0 +1,37 @@
+# The container the page runs in. Start it with `tulkas web` (../bin/tulkas), not with Compose: only
+# the host can see and run Claude Code, so that command copies the case files here, carries out the
+# page's requests, and gives every TULKAS_ value below.
+name: tulkas-web
+
+services:
+  web:
+    image: ${TULKAS_IMAGE:?start the web interface with "tulkas web"}
+    build: .
+    init: true
+    # Docker's own network, so none is created for the project and left behind.
+    network_mode: bridge
+    # This computer only.
+    ports:
+      - "127.0.0.1:${TULKAS_PORT}:4747"
+    # The copy is read-only, except the folder for requests.
+    volumes:
+      - type: bind
+        source: ${TULKAS_STATE}
+        target: /state
+        read_only: true
+      - type: bind
+        source: ${TULKAS_STATE}/requests
+        target: /requests
+    user: ${TULKAS_USER}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      TULKAS_VERSION: ${TULKAS_VERSION}
+      TULKAS_HOME: ${TULKAS_HOME}
+      TULKAS_ROOT: ${TULKAS_ROOT}
+      TULKAS_PORT: ${TULKAS_PORT}
+      TULKAS_KEY: ${TULKAS_KEY}
+      TULKAS_HOSTS: ${TULKAS_HOSTS}
+      TULKAS_CONTEXT_WINDOW: ${TULKAS_CONTEXT_WINDOW}
+      TZ: ${TULKAS_ZONE}

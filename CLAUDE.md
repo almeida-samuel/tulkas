@@ -182,7 +182,7 @@ CLAUDE.md                   # framework guidance (this file)
 VERSION                     # framework version
 scripts/deploy.sh           # deploys the framework and contexts to ~/.claude
 bin/tulkas                  # the tulkas command (optional web interface)
-ui/                         # the web interface: Ruby, in a Docker image
+ui/                         # the web interface: Ruby, in a Docker container (compose.yaml)
 docs/design/web-interface/  # the design the web interface was built from
 benchmarks/
   README.md                 # how to run a benchmark and what is measured
@@ -239,7 +239,7 @@ A context whose cases change the repository they run in declares a **case branch
 - **Optional.** The framework runs the same without it. Nothing in `.claude/` or `contexts/` may refer to it.
 - **Never writes a case file.** It reads the files the `case-protocol` skill defines. To start or answer a case it gives the operator's words to Claude Code, where the dispatcher records them as usual. When the protocol changes, `ui/lib/case.rb` follows it.
 - **Pray to Tulkas.** Its praying-hands tab is a conversation with Claude Code in this repository, run in the background and shown from its transcript. It takes no part in running cases.
-- **Ruby in Docker.** The application is Ruby (Sinatra, Puma, ERB), with no Node and no build step for the page. It has no database: the case files are the data. The Bash launcher on the host finds the sessions, gives the container a copy of their case folders and of the deployed role files (never the repositories), and how full each agent's context window got, from the transcripts, and runs Claude Code as background sessions: Claude always runs on the host.
+- **Ruby in Docker.** The application is Ruby (Sinatra, Puma, ERB), with no Node and no build step for the page. It has no database: the case files are the data. The container is defined in `ui/compose.yaml`, which only `tulkas web` can start. The Bash launcher on the host finds the sessions, gives the container a copy of their case folders and of the deployed role files (never the repositories), and how full each agent's context window got, from the transcripts, and runs Claude Code as background sessions: Claude always runs on the host.
 - **Context-agnostic.** It shows any context's cases and knows none of them: the agent tree comes from the fields every role file has (kind, unit, reporting line, mission) and the order of the diagram in `organization.md`.
 
 ## Code Style & Patterns

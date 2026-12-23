@@ -61,11 +61,28 @@ image_tag() {
   (cd "$ROOT/ui" && find . -type f ! -name .DS_Store | LC_ALL=C sort | tr '\n' '\0' | xargs -0 cksum | cksum | cut -d' ' -f1)
 }
 
+# Runs Docker Compose on ui/compose.yaml, the definition of the container, with the values it needs.
+# Only that command gets them, so the key never reaches the Claude Code sessions started here.
+compose() {
+  TULKAS_IMAGE="$image" \
+  TULKAS_STATE="$STATE" \
+  TULKAS_USER="$(id -u):$(id -g)" \
+  TULKAS_VERSION="$VERSION" \
+  TULKAS_HOME="$HOME" \
+  TULKAS_ROOT="$ROOT" \
+  TULKAS_PORT="$port" \
+  TULKAS_KEY="$(access_key "$cache")" \
+  TULKAS_HOSTS="$(allowed_hosts)" \
+  TULKAS_CONTEXT_WINDOW="${TULKAS_CONTEXT_WINDOW:-}" \
+  TULKAS_ZONE="${zone:-UTC}" \
+    docker compose --progress quiet --file "$ROOT/ui/compose.yaml" --project-name "$IMAGE" "$@"
+}
+
 build_image() {
   local image="$1" old
   docker image inspect "$image" >/dev/null 2>&1 && return
   echo "Building the Tulkas web image (only the first time, or after an update)..."
-  docker build --quiet --tag "$image" "$ROOT/ui" >/dev/null || die "the image could not be built (see above)"
+  compose build --quiet web >/dev/null || die "the image could not be built (see above)"
   # Older builds of this same image are no longer needed. One still in use is kept by Docker.
   docker image ls --format '{{.Repository}}:{{.Tag}}' "$IMAGE" | while IFS= read -r old; do
     [ "$old" = "$image" ] || docker image rm "$old" >/dev/null 2>&1 || true
@@ -495,7 +512,7 @@ clean_up() {
 }
 
 web() {
-  local port="" folders=() folder path zone image tty=() code=0
+  local port="" folders=() folder path zone image cache tty=(--no-TTY) code=0
   while [ $# -gt 0 ]; do
     case "$1" in
       -p|--port) [ $# -ge 2 ] || die "--port needs a number"; port="$2"; shift 2 ;;
@@ -517,19 +534,21 @@ web() {
   command -v jq >/dev/null || die "jq is required: https://jqlang.org/download/"
   command -v rsync >/dev/null || die "rsync is required"
   command -v docker >/dev/null || die "Docker is required: https://docs.docker.com/get-docker/"
+  docker compose version >/dev/null 2>&1 || die "Docker Compose is required: https://docs.docker.com/compose/install/"
   docker info >/dev/null 2>&1 || die "Docker is not running. Start it and try again."
   command -v claude >/dev/null || echo "tulkas: claude was not found, so running sessions can't be listed" >&2
 
-  image="$IMAGE:$(image_tag)"
-  build_image "$image"
-
   # Under the home folder, which Docker can always mount.
-  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/tulkas"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/tulkas"
   mkdir -p "$cache"
   for folder in "$cache"/web.*; do
     [ ! -d "$folder" ] || kill -0 "${folder##*.}" 2>/dev/null || rm -rf "$folder"
   done
   STATE="$cache/web.$$" CONTAINER="tulkas-web-$$" WATCHER="" RUNNING=0 CHANGED=1 REVISION=0 SESSIONS=""
+  zone="$(readlink /etc/localtime 2>/dev/null | sed -n 's#.*/zoneinfo[^/]*/##p')"
+  image="$IMAGE:$(image_tag)"
+  build_image "$image"
+
   rm -rf "$STATE"
   (umask 077 && mkdir -p "$STATE"/{repositories,requests,results})
   { ls "$CLAUDE_FOLDER/tulkas/contexts" 2>/dev/null || true; } > "$STATE/contexts"
@@ -547,27 +566,10 @@ web() {
   watch_repositories </dev/null >/dev/null 2>&1 &
   WATCHER=$!
 
-  zone="$(readlink /etc/localtime 2>/dev/null | sed -n 's#.*/zoneinfo[^/]*/##p')"
-  [ -t 0 ] && [ -t 1 ] && tty=(--interactive --tty)
+  [ -t 0 ] && [ -t 1 ] && tty=()
 
-  # The copy is mounted read-only, except the folder for requests, and the port is published to this
-  # machine only.
   RUNNING=1
-  docker run --rm --init --name "$CONTAINER" ${tty[@]+"${tty[@]}"} \
-    --publish "127.0.0.1:$port:4747" \
-    --mount "type=bind,source=$STATE,target=/state,readonly" \
-    --mount "type=bind,source=$STATE/requests,target=/requests" \
-    --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --user "$(id -u):$(id -g)" \
-    --env "TULKAS_VERSION=$VERSION" \
-    --env "TULKAS_HOME=$HOME" \
-    --env "TULKAS_ROOT=$ROOT" \
-    --env "TULKAS_PORT=$port" \
-    --env "TULKAS_CONTEXT_WINDOW=${TULKAS_CONTEXT_WINDOW:-}" \
-    --env "TULKAS_HOSTS=$(allowed_hosts)" \
-    --env "TULKAS_KEY=$(access_key "$cache")" \
-    --env "TZ=${zone:-UTC}" \
-    "$image" || code=$?
+  compose run --rm --service-ports --name "$CONTAINER" ${tty[@]+"${tty[@]}"} web || code=$?
   RUNNING=0
   exit "$code"
 }

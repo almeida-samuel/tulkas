@@ -4,7 +4,7 @@ An optional local page that shows the cases of every repository you are working 
 
 ## Use
 
-It needs Docker, `jq`, and `rsync` (macOS includes `rsync`). Put the command on your `PATH` once, from this repository:
+It needs Docker with Compose, `jq`, and `rsync` (macOS includes `rsync`). Put the command on your `PATH` once, from this repository:
 
 ```bash
 ln -s "$PWD/bin/tulkas" ~/.local/bin/tulkas
@@ -79,6 +79,7 @@ The page can start Claude Code on this computer, so:
 | File | Does |
 |---|---|
 | `../bin/tulkas` | The command: finds the sessions, copies their cases, runs Claude Code, and runs the container |
+| `compose.yaml` | The container: its image, port, folders, and limits. `tulkas web` runs it with Docker Compose and gives it its values, so `docker compose up` alone doesn't start the page |
 | `server.rb` | Starts the web server and the terminal screen |
 | `lib/workspace.rb` | The repositories, their sessions, and the Tulkas conversation |
 | `lib/repository.rb` | Finds one repository's cases, in the checkout and in worktrees |
